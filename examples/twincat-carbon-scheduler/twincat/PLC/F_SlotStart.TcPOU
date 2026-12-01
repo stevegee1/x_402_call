@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="F_SlotStart" Id="{f1d620c7-ae11-349b-34f3-fcf19e990a75}" SpecialFunc="None">
+    <Declaration><![CDATA[// Start of the 30-minute period containing nUnix (nUnix >= 0).
+FUNCTION F_SlotStart : LINT
+VAR_INPUT
+    nUnix : LINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_SlotStart := nUnix - (nUnix MOD GVL_Wearebase.SLOT_SECONDS);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

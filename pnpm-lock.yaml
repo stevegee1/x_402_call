@@ -235,6 +235,8 @@ importers:
         specifier: 12.2.1
         version: 12.2.1
 
+  examples/twincat-carbon-scheduler: {}
+
   packages/ais:
     dependencies:
       '@mx/shared':

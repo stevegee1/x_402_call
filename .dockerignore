@@ -13,3 +13,6 @@ docs
 **/*.test.ts
 **/.logs
 *.md
+
+# Integration examples (TwinCAT demo) are not part of any service image
+examples

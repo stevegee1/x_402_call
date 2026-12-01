@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="F_Digits" Id="{0e3239ea-1436-ff3e-81dd-c6b9e20cf6d6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Decimal value of sIn[nPos .. nPos + nCount - 1] (0-based bytes); -1 if any byte is not a digit.
+FUNCTION F_Digits : LINT
+VAR_INPUT
+    sIn    : STRING(40);
+    nPos   : INT;
+    nCount : INT;
+END_VAR
+VAR
+    k : INT;
+    v : LINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[v := 0;
+FOR k := nPos TO nPos + nCount - 1 DO
+    IF sIn[k] < 48 OR sIn[k] > 57 THEN
+        F_Digits := -1;
+        RETURN;
+    END_IF
+    v := v * 10 + BYTE_TO_LINT(sIn[k]) - 48;
+END_FOR
+F_Digits := v;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

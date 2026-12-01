@@ -1,0 +1,256 @@
+{
+  "_comment": "Hand-computed job timelines, the oracle for both FB_LoadScheduler (run on the PLC by PRG_SelfTest) and LoadScheduler (test/scheduler.test.ts). One cycle per minute from t0; the request is high from minute 1, so the deadline is minute 1 + deadlineSlots * 30; the fake feed answers each rising execute at once from 'answers' (the last answer repeats): a forecast (48 half-hours of 'base' gCO2 with 'dips' at absolute half-hours from t0, billed 2 calls), an error (billed 'charged' calls) or a hang (busy forever). offMinute is the first minute after onMinute with the load off. refreshes counts the feed's rising edges.",
+  "t0": "2026-12-01T21:00:00Z",
+  "minutes": 900,
+  "scenarios": [
+    {
+      "name": "runs once in the dip, replanning every 2 h until then",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "forecast": {
+            "base": 200,
+            "dips": [
+              {
+                "slot": 10,
+                "len": 4,
+                "gco2": 50
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "onMinute": 300,
+        "offMinute": 420,
+        "startReason": 1,
+        "refreshes": 3,
+        "chargedCalls": 6,
+        "lastError": ""
+      }
+    },
+    {
+      "name": "a revised forecast moves the start",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "forecast": {
+            "base": 200,
+            "dips": [
+              {
+                "slot": 16,
+                "len": 4,
+                "gco2": 50
+              }
+            ]
+          }
+        },
+        {
+          "forecast": {
+            "base": 200,
+            "dips": [
+              {
+                "slot": 8,
+                "len": 4,
+                "gco2": 50
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "onMinute": 240,
+        "offMinute": 360,
+        "startReason": 1,
+        "refreshes": 2,
+        "chargedCalls": 4,
+        "lastError": ""
+      }
+    },
+    {
+      "name": "feed refused all night, unbilled: retries every 2 min, starts at the latest start",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "error": "API key rejected",
+          "charged": 0
+        }
+      ],
+      "expect": {
+        "onMinute": 601,
+        "offMinute": 721,
+        "startReason": 2,
+        "refreshes": 300,
+        "chargedCalls": 0,
+        "lastError": "API key rejected"
+      }
+    },
+    {
+      "name": "a billed failure backs off a full replan interval",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "error": "carbon response is not JSON",
+          "charged": 1
+        }
+      ],
+      "expect": {
+        "onMinute": 601,
+        "offMinute": 721,
+        "startReason": 2,
+        "refreshes": 5,
+        "chargedCalls": 5,
+        "lastError": "carbon response is not JSON"
+      }
+    },
+    {
+      "name": "recovers after an error and clears it",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "error": "data stale or store unavailable: retry later",
+          "charged": 0
+        },
+        {
+          "forecast": {
+            "base": 200,
+            "dips": [
+              {
+                "slot": 10,
+                "len": 4,
+                "gco2": 50
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "onMinute": 300,
+        "offMinute": 420,
+        "startReason": 1,
+        "refreshes": 4,
+        "chargedCalls": 6,
+        "lastError": ""
+      }
+    },
+    {
+      "name": "no slack: starts at once and buys no data",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 4,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "forecast": {
+            "base": 200,
+            "dips": [
+              {
+                "slot": 2,
+                "len": 4,
+                "gco2": 50
+              }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "onMinute": 1,
+        "offMinute": 121,
+        "startReason": 2,
+        "refreshes": 0,
+        "chargedCalls": 0,
+        "lastError": ""
+      }
+    },
+    {
+      "name": "a hung request cannot make the job late",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": -1,
+      "answers": [
+        {
+          "hang": true
+        }
+      ],
+      "expect": {
+        "onMinute": 601,
+        "offMinute": 721,
+        "startReason": 2,
+        "refreshes": 1,
+        "chargedCalls": 0,
+        "lastError": ""
+      }
+    },
+    {
+      "name": "abort switches the load off and a held request does not restart it",
+      "config": {
+        "runSlots": 4,
+        "deadlineSlots": 24,
+        "priceCapGbpMwh": 0,
+        "replanSeconds": 7200,
+        "retrySeconds": 60
+      },
+      "abortMinute": 20,
+      "answers": [
+        {
+          "forecast": {
+            "base": 100,
+            "dips": []
+          }
+        }
+      ],
+      "expect": {
+        "onMinute": 3,
+        "offMinute": 20,
+        "startReason": 1,
+        "refreshes": 1,
+        "chargedCalls": 2,
+        "lastError": ""
+      }
+    }
+  ]
+}

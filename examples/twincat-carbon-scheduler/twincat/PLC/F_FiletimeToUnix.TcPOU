@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="F_FiletimeToUnix" Id="{7335623f-2871-7976-52e2-b556dbe8b97b}" SpecialFunc="None">
+    <Declaration><![CDATA[// UTC Unix seconds from F_GetSystemTime() (100 ns ticks since 1601-01-01 UTC). -1 before 1970.
+FUNCTION F_FiletimeToUnix : LINT
+VAR_INPUT
+    nFiletime : ULINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF nFiletime < GVL_Wearebase.FILETIME_UNIX_EPOCH THEN
+    F_FiletimeToUnix := -1;
+ELSE
+    F_FiletimeToUnix := ULINT_TO_LINT((nFiletime - GVL_Wearebase.FILETIME_UNIX_EPOCH) / 10000000);
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

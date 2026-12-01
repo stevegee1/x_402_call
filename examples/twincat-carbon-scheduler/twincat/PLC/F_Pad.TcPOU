@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="F_Pad" Id="{4fb2a946-4bad-b87f-e2a5-7ed8d26b05dc}" SpecialFunc="None">
+    <Declaration><![CDATA[// Zero-padded decimal (nValue >= 0).
+FUNCTION F_Pad : STRING(20)
+VAR_INPUT
+    nValue : LINT;
+    nWidth : INT;
+END_VAR
+VAR
+    s : STRING(20);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[s := LINT_TO_STRING(nValue);
+WHILE LEN(s) < nWidth DO
+    s := CONCAT('0', s);
+END_WHILE
+F_Pad := s;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

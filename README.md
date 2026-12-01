@@ -12,6 +12,7 @@ The repo also contains a **policy SDK** that enterprises use to govern agent spe
 - MVP review notes: [MVP.md](MVP.md)
 - Receiver setup: [docs/receiver-setup.md](docs/receiver-setup.md)
 - Staging (Railway, Base Sepolia): [docs/staging.md](docs/staging.md)
+- TwinCAT carbon-aware load scheduler (Beckhoff PLC integration example): [examples/twincat-carbon-scheduler](examples/twincat-carbon-scheduler/README.md)
 
 ## Quick start
 

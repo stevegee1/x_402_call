@@ -1,0 +1,480 @@
+{
+  "_comment": "Hand-computed cases, the single oracle for both implementations: test/plan.test.ts and test/time.test.ts run them in TypeScript, and the generator turns them into PRG_SelfTest, which runs them on the PLC. null in slots = no valid forecast for that half-hour. Expected averages and savings are exact arithmetic, compared within 1e-9.",
+  "filetime": [
+    {
+      "name": "filetime at the Unix epoch",
+      "filetime": "116444736000000000",
+      "unix": 0
+    },
+    {
+      "name": "filetime one tick before 1970",
+      "filetime": "116444735999999999",
+      "unix": -1
+    },
+    {
+      "name": "filetime 2026-12-01T10:17:43.1234567Z",
+      "filetime": "134405938631234567",
+      "unix": 1796120263
+    }
+  ],
+  "iso": [
+    {
+      "name": "epoch",
+      "unix": 0,
+      "iso": "1970-01-01T00:00:00Z"
+    },
+    {
+      "name": "leap day 2000",
+      "unix": 951782400,
+      "iso": "2000-02-29T00:00:00Z"
+    },
+    {
+      "name": "a half-hour boundary",
+      "unix": 1796117400,
+      "iso": "2026-12-01T09:30:00Z"
+    },
+    {
+      "name": "end of a year",
+      "unix": 1830297599,
+      "iso": "2027-12-31T23:59:59Z"
+    },
+    {
+      "name": "2100 is not a leap year",
+      "unix": 4107542400,
+      "iso": "2100-03-01T00:00:00Z"
+    },
+    {
+      "name": "year 9999",
+      "unix": 253402300799,
+      "iso": "9999-12-31T23:59:59Z"
+    }
+  ],
+  "isoParseOnly": [
+    {
+      "name": "gateway form with milliseconds",
+      "iso": "2026-12-01T09:30:00.000Z",
+      "unix": 1796117400
+    },
+    {
+      "name": "fraction is truncated",
+      "iso": "2026-12-01T09:30:00.999999Z",
+      "unix": 1796117400
+    },
+    {
+      "name": "29 Feb 2026 does not exist",
+      "iso": "2026-02-29T00:00:00Z",
+      "unix": -1
+    },
+    {
+      "name": "29 Feb 2100 does not exist",
+      "iso": "2100-02-29T00:00:00Z",
+      "unix": -1
+    },
+    {
+      "name": "month 13",
+      "iso": "2026-13-01T00:00:00Z",
+      "unix": -1
+    },
+    {
+      "name": "31 April",
+      "iso": "2026-04-31T00:00:00Z",
+      "unix": -1
+    },
+    {
+      "name": "hour 24",
+      "iso": "2026-12-01T24:00:00Z",
+      "unix": -1
+    },
+    {
+      "name": "space for T",
+      "iso": "2026-12-01 09:30:00Z",
+      "unix": -1
+    },
+    {
+      "name": "offset instead of Z",
+      "iso": "2026-12-01T09:30:00+00:00",
+      "unix": -1
+    },
+    {
+      "name": "no zone",
+      "iso": "2026-12-01T09:30:00",
+      "unix": -1
+    },
+    {
+      "name": "empty fraction",
+      "iso": "2026-12-01T09:30:00.Z",
+      "unix": -1
+    },
+    {
+      "name": "trailing junk",
+      "iso": "2026-12-01T09:30:00.000ZX",
+      "unix": -1
+    },
+    {
+      "name": "letter in the year",
+      "iso": "2O26-12-01T09:30:00Z",
+      "unix": -1
+    },
+    {
+      "name": "before 1970",
+      "iso": "1969-12-31T23:59:59Z",
+      "unix": -1
+    },
+    {
+      "name": "empty",
+      "iso": "",
+      "unix": -1
+    }
+  ],
+  "plan": [
+    {
+      "name": "dip in the middle",
+      "slots": [
+        200,
+        190,
+        150,
+        100,
+        90,
+        120,
+        180,
+        210
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 8,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 3,
+        "reason": "carbon_window",
+        "windowAvg": 95,
+        "runNowAvg": 195,
+        "runNowValid": true,
+        "savingPct": 51.28205128205128
+      }
+    },
+    {
+      "name": "a tie goes to the earliest window",
+      "slots": [
+        100,
+        100,
+        50,
+        50,
+        200,
+        50,
+        50
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 7,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 2,
+        "reason": "carbon_window",
+        "windowAvg": 50,
+        "runNowAvg": 100,
+        "runNowValid": true,
+        "savingPct": 50
+      }
+    },
+    {
+      "name": "the deadline rules out a cleaner late window",
+      "slots": [
+        200,
+        150,
+        160,
+        170,
+        10,
+        10
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 4,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 1,
+        "reason": "carbon_window",
+        "windowAvg": 155,
+        "runNowAvg": 175,
+        "runNowValid": true,
+        "savingPct": 11.428571428571429
+      }
+    },
+    {
+      "name": "no slack: must run now",
+      "slots": [
+        100,
+        50,
+        50
+      ],
+      "runSlots": 4,
+      "deadlineSlots": 4,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 0,
+        "reason": "must_run",
+        "windowAvg": 0,
+        "runNowAvg": 0,
+        "runNowValid": false,
+        "savingPct": 0
+      }
+    },
+    {
+      "name": "negative price: run now even though later is cleaner",
+      "slots": [
+        200,
+        190,
+        150,
+        100,
+        90,
+        120,
+        180,
+        210
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 8,
+      "priceValid": true,
+      "priceGbpMwh": -5,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 0,
+        "reason": "negative_price",
+        "windowAvg": 195,
+        "runNowAvg": 195,
+        "runNowValid": true,
+        "savingPct": 0
+      }
+    },
+    {
+      "name": "an invalid negative price is ignored",
+      "slots": [
+        200,
+        190,
+        150,
+        100,
+        90,
+        120,
+        180,
+        210
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 8,
+      "priceValid": false,
+      "priceGbpMwh": -100,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 3,
+        "reason": "carbon_window",
+        "windowAvg": 95,
+        "runNowAvg": 195,
+        "runNowValid": true,
+        "savingPct": 51.28205128205128
+      }
+    },
+    {
+      "name": "no forecast at all: start now so the job completes",
+      "slots": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 4,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 0,
+        "reason": "no_data_failsafe",
+        "windowAvg": 0,
+        "runNowAvg": 0,
+        "runNowValid": false,
+        "savingPct": 0
+      }
+    },
+    {
+      "name": "a gap rules out the windows that cross it",
+      "slots": [
+        100,
+        null,
+        40,
+        40,
+        300,
+        30
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 6,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 2,
+        "reason": "carbon_window",
+        "windowAvg": 40,
+        "runNowAvg": 0,
+        "runNowValid": false,
+        "savingPct": 0
+      }
+    },
+    {
+      "name": "price at the cap defers the start, even at a small carbon cost",
+      "slots": [
+        50,
+        60,
+        55,
+        300
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 4,
+      "priceValid": true,
+      "priceGbpMwh": 250,
+      "priceCapGbpMwh": 200,
+      "expect": {
+        "start": 1,
+        "reason": "price_cap_defer",
+        "windowAvg": 57.5,
+        "runNowAvg": 55,
+        "runNowValid": true,
+        "savingPct": -4.545454545454546
+      }
+    },
+    {
+      "name": "price under the cap keeps the best window",
+      "slots": [
+        50,
+        60,
+        55,
+        300
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 4,
+      "priceValid": true,
+      "priceGbpMwh": 150,
+      "priceCapGbpMwh": 200,
+      "expect": {
+        "start": 0,
+        "reason": "carbon_window",
+        "windowAvg": 55,
+        "runNowAvg": 55,
+        "runNowValid": true,
+        "savingPct": 0
+      }
+    },
+    {
+      "name": "price at the cap with no later window keeps now",
+      "slots": [
+        50,
+        60,
+        null
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 3,
+      "priceValid": true,
+      "priceGbpMwh": 250,
+      "priceCapGbpMwh": 200,
+      "expect": {
+        "start": 0,
+        "reason": "carbon_window",
+        "windowAvg": 55,
+        "runNowAvg": 55,
+        "runNowValid": true,
+        "savingPct": 0
+      }
+    },
+    {
+      "name": "a deadline past the forecast uses what is known",
+      "slots": [
+        80,
+        70,
+        60
+      ],
+      "runSlots": 1,
+      "deadlineSlots": 24,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 2,
+        "reason": "carbon_window",
+        "windowAvg": 60,
+        "runNowAvg": 80,
+        "runNowValid": true,
+        "savingPct": 25
+      }
+    },
+    {
+      "name": "price exactly at the cap defers",
+      "slots": [
+        50,
+        60,
+        55,
+        300
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 4,
+      "priceValid": true,
+      "priceGbpMwh": 200,
+      "priceCapGbpMwh": 200,
+      "expect": {
+        "start": 1,
+        "reason": "price_cap_defer",
+        "windowAvg": 57.5,
+        "runNowAvg": 55,
+        "runNowValid": true,
+        "savingPct": -4.545454545454546
+      }
+    },
+    {
+      "name": "a price of exactly zero is not negative",
+      "slots": [
+        200,
+        190,
+        150,
+        100,
+        90,
+        120,
+        180,
+        210
+      ],
+      "runSlots": 2,
+      "deadlineSlots": 8,
+      "priceValid": true,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 3,
+        "reason": "carbon_window",
+        "windowAvg": 95,
+        "runNowAvg": 195,
+        "runNowValid": true,
+        "savingPct": 51.28205128205128
+      }
+    },
+    {
+      "name": "an all-zero forecast gives a zero saving, not a division by zero",
+      "slots": [
+        0,
+        0,
+        0
+      ],
+      "runSlots": 1,
+      "deadlineSlots": 3,
+      "priceValid": false,
+      "priceGbpMwh": 0,
+      "priceCapGbpMwh": 0,
+      "expect": {
+        "start": 0,
+        "reason": "carbon_window",
+        "windowAvg": 0,
+        "runNowAvg": 0,
+        "runNowValid": true,
+        "savingPct": 0
+      }
+    }
+  ]
+}

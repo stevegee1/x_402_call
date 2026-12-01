@@ -1,0 +1,13 @@
+{
+  "name": "@mx/twincat-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Carbon-aware load scheduling for Beckhoff TwinCAT 3 controllers on the wearebase trading feed: PLC library (Structured Text), a tested TypeScript twin, and a demo CLI.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "build:twincat": "tsx src/build-twincat.ts",
+    "demo": "tsx src/demo.ts"
+  }
+}
