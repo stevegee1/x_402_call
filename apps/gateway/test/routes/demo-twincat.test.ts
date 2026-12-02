@@ -259,6 +259,15 @@ describe("TwinCAT demo wiring", () => {
     const env = await createTestEnv();
     expect((await env.fetch(`${BASE_URL}/demo/twincat`)).status).toBe(404);
     expect((await env.fetch(`${BASE_URL}/demo/twincat/plan`)).status).toBe(404);
+    for (const page of ["/", "/catalog"]) expect(await (await env.fetch(`${BASE_URL}${page}`, { headers: { accept: "text/html" } })).text()).not.toContain('href="/demo/twincat"');
+  });
+
+  it("with a key, the main nav links the demo on the home page and every docs page, current on its own", async () => {
+    const env = await createTestEnv({ DEMO_CREDITS_KEY: "mk_test_notarealkey", TRADING_ENABLED: "true", DATABASE_URL: "postgres://unused/test" });
+    const nav = async (page: string) => /<nav aria-label="Main">(.*?)<\/nav>/s.exec(await (await env.fetch(`${BASE_URL}${page}`, { headers: { accept: "text/html" } })).text())![1];
+    expect(await nav("/")).toContain('<a href="/demo/twincat">Live demo</a>');
+    expect(await nav("/catalog")).toContain('<a href="/demo/twincat">Live demo</a>');
+    expect(await nav("/demo/twincat")).toContain('<a href="/demo/twincat" aria-current="page">Live demo</a>');
   });
 
   it("with a key, createApp mounts it and buys through itself (no trading product here, so the buy is refused)", async () => {
