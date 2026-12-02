@@ -17,11 +17,14 @@ COPY apps/gateway/package.json apps/gateway/
 COPY apps/ingest/package.json apps/ingest/
 COPY apps/ingest-env/package.json apps/ingest-env/
 COPY apps/mcp/package.json apps/mcp/
+COPY examples/twincat-carbon-scheduler/package.json examples/twincat-carbon-scheduler/
 RUN pnpm install --frozen-lockfile --prod=false
 
 COPY packages ./packages
 COPY apps ./apps
 COPY db ./db
+# The gateway's live demo (/demo/twincat) runs the TwinCAT example's planner: its src only.
+COPY examples/twincat-carbon-scheduler/src ./examples/twincat-carbon-scheduler/src
 
 ENV NODE_ENV=production
 USER node

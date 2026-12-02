@@ -90,7 +90,7 @@ const NETWORK_NAMES: Record<string, string> = { "eip155:8453": "Base", "eip155:8
 export interface ShellOptions {
   title: string;
   description: string;
-  active: "catalog" | "docs" | "wallet";
+  active: "catalog" | "docs" | "wallet" | "demo";
   body: string;
   /** Page-specific CSS, appended to the theme (covered by the same style hash). */
   css?: string;

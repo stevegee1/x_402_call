@@ -14,5 +14,9 @@ docs
 **/.logs
 *.md
 
-# Integration examples (TwinCAT demo) are not part of any service image
-examples
+# Integration examples are not part of any service image, except the TwinCAT planner's src, which
+# the gateway's live demo (/demo/twincat) imports. Its PLC project and fixtures stay out.
+examples/*
+!examples/twincat-carbon-scheduler
+examples/twincat-carbon-scheduler/twincat
+examples/twincat-carbon-scheduler/fixtures

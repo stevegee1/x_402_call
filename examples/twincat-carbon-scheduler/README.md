@@ -112,6 +112,20 @@ WEAREBASE_API_KEY=mk_test_... pnpm --filter @mx/twincat-demo demo --gateway http
 
 Options: `--run-slots 4` `--deadline-slots 24` `--price-cap 250` `--horizon 48` `--price -5` (offline only: pretend the latest SSP).
 
+## Live demo on the gateway
+
+The gateway can host this demo at `/demo/twincat`: pick a region, run time, deadline and price cap; the page shows the chosen window on the forecast, the controller's state machine stepped minute by minute, and the two billed calls with the house account's balance after each. It imports `src/plan.ts`, `src/scheduler.ts` and `src/feed.ts` from this package (no copy), and buys through the gateway's own credits pipeline in process, so each refresh is a real, metered sale.
+
+It is off unless the gateway has a house credits key:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DEMO_CREDITS_KEY` | unset (off, both paths 404) | `mk_test_…` / `mk_live_…` key of a topped-up house account. Needs `TRADING_ENABLED=true`. |
+| `DEMO_CACHE_SECONDS` | 600 | Reuse a bought forecast per region this long, never across a half-hour boundary. Changing the job replans on it for free. |
+| `DEMO_DAILY_BUDGET_GBP` | 2 | Most the demo spends per UTC day, per replica. Past it, visitors see the last bought data, or a "budget spent" message. |
+
+Worst case per replica per day is the budget plus one refresh (GBP 0.052): refreshes in flight are reserved against the budget, so a burst across all 14 regions can't overshoot it. Concurrent visitors share one purchase, a region whose refresh was refused is not tried again for 60 s, each in-process call times out after 20 s like the PLC's, and `/demo/twincat/plan` is limited to 60 requests a minute per client IP. The spend is counted in memory, so a restart or a new replica starts a fresh budget; the house account's balance is the hard cap, so top it up with only what you are willing to spend. Purchases log as `twincat demo bought a refresh` and count in `demo_twincat_purchases_total`.
+
 ## Developing
 
 `twincat/src/*.st` is the source of truth. `twincat/PLC/` is generated: never edit it by hand.

@@ -62,6 +62,16 @@ const schema = z
     TRADING_ENABLED: bool.default("false"),
     /** Site intelligence (reports on our UK data-centre sites from the version store). Off unless enabled. */
     SITES_ENABLED: bool.default("false"),
+    /**
+     * Live TwinCAT scheduler demo at /demo/twincat (examples/twincat-carbon-scheduler). The page buys
+     * the forecast through the real credits rail with this house key, so every refresh is billed and
+     * metered like a customer's. Unset (or empty): the demo is off and its routes 404.
+     */
+    DEMO_CREDITS_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^mk_(live|test)_/, "must be a credits API key (mk_live_… or mk_test_…)").optional()),
+    /** Seconds a bought forecast is reused per region before the demo buys again (also never across a half-hour). */
+    DEMO_CACHE_SECONDS: z.coerce.number().int().min(60).max(1800).default(600),
+    /** Most the demo may spend per UTC day, per replica (GBP). Past it, visitors see the last bought data. */
+    DEMO_DAILY_BUDGET_GBP: z.coerce.number().min(0).max(100).default(2),
 
     // x402 sessions (architecture.md §6.4): prepay once, then read from memory. Off unless enabled.
     SESSIONS_ENABLED: bool.default("false"),
@@ -143,6 +153,8 @@ const schema = z
       ctx.addIssue({ code: "custom", path: ["TRADING_ENABLED"], message: "the trading feed needs DATABASE_URL (it reads the version store in Postgres)" });
     if (c.SITES_ENABLED && !c.DATABASE_URL)
       ctx.addIssue({ code: "custom", path: ["SITES_ENABLED"], message: "site intelligence needs DATABASE_URL (it reads the version store in Postgres)" });
+    if (c.DEMO_CREDITS_KEY && !c.TRADING_ENABLED)
+      ctx.addIssue({ code: "custom", path: ["DEMO_CREDITS_KEY"], message: "the TwinCAT demo buys from the trading feed: set TRADING_ENABLED=true" });
     if (c.SESSIONS_ENABLED && !c.SESSION_SECRET) ctx.addIssue({ code: "custom", path: ["SESSION_SECRET"], message: "required when SESSIONS_ENABLED=true" });
     if (c.X402_NETWORK === "eip155:8453" && c.FACILITATOR === "x402org")
       ctx.addIssue({ code: "custom", path: ["FACILITATOR"], message: "x402.org facilitator is testnet-only; use cdp for Base mainnet" });

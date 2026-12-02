@@ -99,6 +99,9 @@ importers:
       '@mx/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@mx/twincat-demo':
+        specifier: workspace:*
+        version: link:../../examples/twincat-carbon-scheduler
       '@x402/core':
         specifier: 2.28.0
         version: 2.28.0

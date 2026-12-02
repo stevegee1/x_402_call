@@ -5,6 +5,7 @@ import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { productRoutes } from "./platform/mount";
 import { creditsRoutes } from "./routes/credits";
+import { demoRoutes } from "./routes/demo";
 import { publicRoutes } from "./routes/public";
 import { walletRoutes } from "./routes/wallet";
 
@@ -28,6 +29,8 @@ export function createApp(d: AppDeps) {
   app.route("/", accountRoutes(d));
   app.route("/", walletRoutes(d));
   app.route("/", adminRoutes(d));
+  // The live TwinCAT demo buys through this same app, in process, like any customer (off without DEMO_CREDITS_KEY).
+  app.route("/", demoRoutes(d, (req) => app.fetch(req)));
   // Products last: their deprecated aliases (/v1/:region/…) must never shadow platform routes.
   app.route("/", productRoutes(d));
 

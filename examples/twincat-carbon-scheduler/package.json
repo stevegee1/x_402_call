@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./plan": "./src/plan.ts",
+    "./feed": "./src/feed.ts",
+    "./scheduler": "./src/scheduler.ts",
+    "./time": "./src/time.ts"
+  },
   "description": "Carbon-aware load scheduling for Beckhoff TwinCAT 3 controllers on the wearebase trading feed: PLC library (Structured Text), a tested TypeScript twin, and a demo CLI.",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
