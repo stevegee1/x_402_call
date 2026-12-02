@@ -11,7 +11,7 @@ import { loadConfig } from "../../src/config";
 import type { AppEnv } from "../../src/context";
 import { DemoUnavailable, REFRESH_GBP, shiftTo, simulateController, TwincatDemo } from "../../src/demo/twincat";
 import { TradingProduct } from "../../src/products/trading";
-import { DEMO_JS, demoRoutes } from "../../src/routes/demo";
+import { DEMO_JS, demoRoutes, PLAYBACK_CORE } from "../../src/routes/demo";
 import { ADMIN_TOKEN, BASE_URL, createTestEnv, PAY_TO, type TestEnv } from "../helpers";
 import { CUR, MultiFakeStore, P, storeRows, T0, tradingSources, value } from "../products/trading/fixtures";
 import { TRADING_DATASETS } from "../../src/products/trading/datasets";
@@ -99,6 +99,37 @@ describe("TwinCAT live demo", () => {
     // Waits 12:11 → 15:00 with a replan every 2 h: refreshes at 12:10 and 14:12.
     expect(body.controller.refreshes).toBe(2);
     expect(body.controller.costGbp).toBeCloseTo(2 * REFRESH_GBP, 6);
+  });
+
+  it("the replay's kilograms add up to the plan's own averages, and its timeline follows the controller", async () => {
+    const key = await houseKey(5);
+    for (let i = 6; i < 10; i++) store.append("neso.regional_carbon_intensity", "london", CUR + i * P, 50, T0 - 60_000);
+    await caches.get("regional_carbon_intensity")!.refresh();
+    const { body: v } = await plan(demoApp(key));
+    const core = new Function(`${PLAYBACK_CORE}; return { kgSoFar, stateAt, playSpan, kg, kgDiff };`)() as {
+      kg: (v: number) => string;
+      kgDiff: (a: number, b: number) => string;
+      kgSoFar: (slots: unknown[], s0: number, n: number, startMs: number, tMs: number, kw: number) => number;
+      stateAt: (events: unknown[], tMs: number) => { state: string } | null;
+      playSpan: (v: unknown) => [number, number];
+    };
+    const [a, b] = core.playSpan(v);
+    const startMs = Date.parse(v.plan.startAt), endMs = Date.parse(v.plan.endAt), nowMs = Date.parse(v.now);
+    expect(a).toBe(nowMs);
+    expect(b).toBeGreaterThan(endMs); // the replay ends after the job, so "done" is shown
+    // 100 kW for 2 h (4 slots): window average × 100 × 2 / 1000 kg, the same numbers as savingPct.
+    expect(core.kgSoFar(v.slots, v.plan.start, 4, startMs, b, 100)).toBeCloseTo((v.plan.windowAvg * 100 * 2) / 1000, 9);
+    expect(core.kgSoFar(v.slots, 0, 4, nowMs, b, 100)).toBeCloseTo((v.plan.runNowAvg * 100 * 2) / 1000, 9);
+    expect(core.kgSoFar(v.slots, v.plan.start, 4, startMs, startMs, 100)).toBe(0); // nothing before the start
+    expect(core.kgSoFar(v.slots, v.plan.start, 4, startMs, startMs + 30 * 60_000, 100)).toBeCloseTo((50 * 100 * 0.5) / 1000, 9); // one half hour at 50 g
+    expect(core.stateAt(v.controller.events, nowMs)?.state).toBe("fetch");
+    expect(core.stateAt(v.controller.events, startMs - 60_000)?.state).toBe("wait");
+    expect(core.stateAt(v.controller.events, startMs)?.state).toBe("run");
+    expect(core.stateAt(v.controller.events, b)?.state).toBe("idle");
+    expect(core.stateAt(v.controller.events, nowMs - 1)).toBeNull();
+    // The saving is the difference of the shown figures: 50.4 vs 31.9 reads "50 kg", "32 kg", saved "18 kg" (not 19).
+    expect([core.kg(50.4), core.kg(31.9), core.kgDiff(50.4, 31.9)]).toEqual(["50 kg", "32 kg", "18 kg"]);
+    expect([core.kg(4.26), core.kgDiff(4.26, 1.04)]).toEqual(["4.3 kg", "3.3 kg"]);
   });
 
   it("matches the example's planner on the same slots (one implementation, not a copy)", async () => {
@@ -251,6 +282,14 @@ describe("TwinCAT live demo", () => {
     expect(html).toContain(`<script>${DEMO_JS}</script>`);
     expect(html).toContain('<option value="north_scotland">North Scotland</option>');
     expect(() => new Function(DEMO_JS)).not.toThrow();
+    // Plain-English verdict first, the replay next, engineering detail folded away.
+    const at = (needle: string) => html.indexOf(needle);
+    expect(at('id="verdict"')).toBeGreaterThan(0);
+    expect(at('id="verdict"')).toBeLessThan(at('id="replay"'));
+    expect(at('id="replay"')).toBeLessThan(at('<details class="card eng">'));
+    expect(at('<details class="card eng">')).toBeLessThan(at('id="calls"'));
+    expect(html).toContain('<button class="btn tonal" id="play" type="button">Play tonight</button>');
+    expect(html).toContain('<input id="power" type="number"');
   });
 });
 
