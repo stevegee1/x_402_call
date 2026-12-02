@@ -424,7 +424,7 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
-<header class="appbar"><div class="wrap">
+<header class="appbar wide"><div class="wrap">
   <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
   <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${headerActs(d, viewer, '<a class="btn text" href="#try">Try it</a><a class="btn filled" href="#how-to-use">Get started</a>')}</div>

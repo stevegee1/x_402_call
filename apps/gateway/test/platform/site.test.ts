@@ -49,6 +49,8 @@ describe("public site", () => {
     const css = /<style>([\s\S]*?)<\/style>/.exec(html)![1];
     expect(css).toContain("@media (max-width:860px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}");
     expect(css).toContain(".nav-mob{display:none}");
+    expect(css, "the 9-link home nav switches before it would wrap").toContain("@media (max-width:1240px){.appbar.wide nav.nav-desk{display:none}");
+    expect(html).toContain('<header class="appbar wide">');
     const hrefs = (s: string) => [...s.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
     for (const path of ["/", "/catalog", "/docs", "/wallet", "/demo/twincat"]) {
       const doc = path === "/" ? html : await (await env.fetch(`${BASE_URL}${path}`, { headers: { accept: BROWSER } })).text();

@@ -104,6 +104,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}footer a{
 .appbar .nav-mob nav{position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:8px 16px 16px;background:var(--surface);border-bottom:1px solid var(--outline-v);box-shadow:0 8px 16px rgba(0,0,0,.12);max-height:calc(100vh - 64px);overflow-y:auto}
 .appbar .nav-mob nav a{font-size:16px;padding:12px 16px}
 @media (max-width:860px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}.appbar .wrap{gap:8px}}
+/* The home page nav has up to 9 links: it would wrap to two rows below this width, so it switches to the menu earlier. */
+@media (max-width:1240px){.appbar.wide nav.nav-desk{display:none}.appbar.wide .acts{margin-left:auto}.appbar.wide .nav-mob{display:block}}
 @media (max-width:640px){.wrap{padding:0 16px}.card{padding:20px;border-radius:20px}
 table.stack thead{display:none}table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}table.stack tr{border-top:1px solid var(--outline-v);padding:12px 0}table.stack td{border:0;padding:2px 0}table.stack td code{white-space:normal;overflow-wrap:anywhere}table.stack td.num{display:inline-block;margin-right:16px;font-weight:500}table.stack td.num::before{content:attr(data-label) " ";font-weight:400;color:var(--on-surface-v)}
 .appbar .acts .btn.text{display:none}}
