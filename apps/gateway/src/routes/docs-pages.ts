@@ -3,8 +3,8 @@ import { isMainnet } from "../config";
 import type { AppDeps } from "../context";
 import { catalogView, offeredSubject, type EndpointView, type ProductView, type ScopeView } from "./catalog-model";
 import type { Viewer } from "../customers/web-session";
-import { headerActs } from "./site";
-import { BRAND_MARK, coverageChip, esc, FAVICON, THEME_CSS } from "./site-theme";
+import { headerActs, menuExtras } from "./site";
+import { BRAND_MARK, coverageChip, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
 
 /**
  * Human pages for what agents read as JSON: the data catalog (/catalog, and /v1/products in a
@@ -121,6 +121,7 @@ function shell(d: AppDeps, o: ShellOptions): string {
   const mainnet = isMainnet(d.cfg);
   const network = NETWORK_NAMES[d.cfg.X402_NETWORK] ?? d.cfg.X402_NETWORK;
   const nav = (href: string, label: string, key?: string) => `<a href="${href}"${key === o.active ? ' aria-current="page"' : ""}>${label}</a>`;
+  const links = `${nav("/#offer", "What we offer")}${nav("/catalog", "Catalog", "catalog")}${nav("/docs", "API reference", "docs")}${nav("/wallet", "Wallet", "wallet")}${d.cfg.DEMO_CREDITS_KEY ? nav("/demo/twincat", "Live demo", "demo") : ""}${nav("/#pricing", "Pricing")}`;
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -137,8 +138,9 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
 <header class="appbar"><div class="wrap">
   <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
-  <nav aria-label="Main">${nav("/#offer", "What we offer")}${nav("/catalog", "Catalog", "catalog")}${nav("/docs", "API reference", "docs")}${nav("/wallet", "Wallet", "wallet")}${d.cfg.DEMO_CREDITS_KEY ? nav("/demo/twincat", "Live demo", "demo") : ""}${nav("/#pricing", "Pricing")}</nav>
+  <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${headerActs(d, o.viewer, '<a class="btn filled" href="/#how-to-use">Get started</a>')}</div>
+  ${mobileNav(links, menuExtras(d, o.viewer))}
 </div></header>
 <main id="main">${o.body}</main>
 <footer><div class="wrap">

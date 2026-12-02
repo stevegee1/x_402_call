@@ -58,6 +58,7 @@ describe("customer sign-up, sign-in and account pages", () => {
       expect(res.headers.get("cache-control")).toBe("no-store");
       expect(res.headers.get("x-robots-tag")).toBe("noindex");
       const html = await res.text();
+      expect(html, "phone menu, with Sign in since that header button hides on phones").toMatch(/<details class="nav-mob">[\s\S]*?<nav aria-label="Menu">[\s\S]*?<a href="\/signin">Sign in<\/a><\/nav><\/details>/);
       expect(html).not.toMatch(/<script/);
       expect(html).not.toMatch(/\sstyle="/);
     }

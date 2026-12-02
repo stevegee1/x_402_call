@@ -94,12 +94,31 @@ td.num,th.num{white-space:nowrap;font-variant-numeric:tabular-nums}td code{white
 .scroll{overflow-x:auto}
 footer{border-top:1px solid var(--outline-v);padding:40px 0 56px;font-size:14px;color:var(--on-surface-v)}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}footer a{color:var(--on-surface-v)}
-@media (max-width:860px){.appbar nav{display:none}.appbar .acts{margin-left:auto}}
+.nav-mob{display:none}
+.nav-mob summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:999px;color:var(--on-surface)}
+.nav-mob summary::-webkit-details-marker{display:none}
+.nav-mob summary:hover{background:var(--surface-ch)}
+.nav-mob summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.nav-mob .i-close,.nav-mob[open] .i-menu{display:none}.nav-mob[open] .i-close{display:block}
+.nav-mob[open] summary{background:var(--secondary-container);color:var(--on-secondary-container)}
+.appbar .nav-mob nav{position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:8px 16px 16px;background:var(--surface);border-bottom:1px solid var(--outline-v);box-shadow:0 8px 16px rgba(0,0,0,.12);max-height:calc(100vh - 64px);overflow-y:auto}
+.appbar .nav-mob nav a{font-size:16px;padding:12px 16px}
+@media (max-width:860px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}.appbar .wrap{gap:8px}}
 @media (max-width:640px){.wrap{padding:0 16px}.card{padding:20px;border-radius:20px}
 table.stack thead{display:none}table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}table.stack tr{border-top:1px solid var(--outline-v);padding:12px 0}table.stack td{border:0;padding:2px 0}table.stack td code{white-space:normal;overflow-wrap:anywhere}table.stack td.num{display:inline-block;margin-right:16px;font-weight:500}table.stack td.num::before{content:attr(data-label) " ";font-weight:400;color:var(--on-surface-v)}
 .appbar .acts .btn.text{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
+
+/**
+ * The phone menu: the same links as the desktop nav, in a <details> so it opens with no script
+ * (most pages have none, by CSP). Shown below 860px, where the desktop nav is hidden. Same-page
+ * links on the home page close it from the home page script; every other link loads a new page.
+ * `extra` holds links whose header buttons are hidden on phones (Sign in).
+ */
+export function mobileNav(links: string, extra = ""): string {
+  return `<details class="nav-mob"><summary aria-label="Menu"><svg class="i-menu" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="i-close" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></summary><nav aria-label="Menu">${links}${extra}</nav></details>`;
+}
 
 /** The AIRivet mark: a rounded tile with a stylised relay "x" (agent ⇄ data). */
 export const BRAND_MARK = `<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b57d0"/><path d="M9 10l14 12M23 10L9 22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#c2e7ff"/></svg>`;

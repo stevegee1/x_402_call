@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { CREDIT_PACKS } from "@mx/shared";
 import type { ApiKeyInfo, CreditAccount, CustomerUser, UsageRow } from "../store/types";
 import type { ProductView } from "./catalog-model";
-import { BRAND_MARK, esc, FAVICON, THEME_CSS } from "./site-theme";
+import { BRAND_MARK, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
 
 /**
  * Server-rendered customer pages: sign up, sign in, account. Auth pages (/signup, /signin) are
@@ -459,6 +459,7 @@ function shell(title: string, body: string, opts: { signedIn: boolean; testnet: 
   const acts = opts.signedIn
     ? `<a class="btn text" href="/account">Account</a><form class="inline" method="post" action="/signout"><button class="btn outlined" type="submit">Sign out</button></form>`
     : `<a class="btn text" href="/signin">Sign in</a><a class="btn filled" href="/signup">Get started</a>`;
+  const links = `<a href="/#offer">What we offer</a><a href="/#how-to-use">How to use</a><a href="/#pricing">Pricing</a><a href="/openapi.json">API</a>`;
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -475,8 +476,9 @@ function shell(title: string, body: string, opts: { signedIn: boolean; testnet: 
 ${opts.testnet ? `<div class="banner" role="note">Test environment. Payments use ${esc(opts.testnet)} test USDC; card top-ups use Stripe test mode.</div>` : ""}
 <header class="appbar"><div class="wrap">
   <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
-  <nav aria-label="Main"><a href="/#offer">What we offer</a><a href="/#how-to-use">How to use</a><a href="/#pricing">Pricing</a><a href="/openapi.json">API</a></nav>
+  <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${acts}</div>
+  ${mobileNav(links, opts.signedIn ? '<a href="/account">Account</a>' : '<a href="/signin">Sign in</a>')}
 </div></header>
 <main id="main"><div class="wrap">${body}</div></main>
 <footer><div class="wrap"><nav aria-label="Footer"><a href="/">Home</a><a href="/openapi.json">API spec</a><a href="/status">Service status</a></nav></div></footer>

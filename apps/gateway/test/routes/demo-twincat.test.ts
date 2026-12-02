@@ -264,7 +264,7 @@ describe("TwinCAT demo wiring", () => {
 
   it("with a key, the main nav links the demo on the home page and every docs page, current on its own", async () => {
     const env = await createTestEnv({ DEMO_CREDITS_KEY: "mk_test_notarealkey", TRADING_ENABLED: "true", DATABASE_URL: "postgres://unused/test" });
-    const nav = async (page: string) => /<nav aria-label="Main">(.*?)<\/nav>/s.exec(await (await env.fetch(`${BASE_URL}${page}`, { headers: { accept: "text/html" } })).text())![1];
+    const nav = async (page: string) => /<nav aria-label="Main" class="nav-desk">(.*?)<\/nav>/s.exec(await (await env.fetch(`${BASE_URL}${page}`, { headers: { accept: "text/html" } })).text())![1];
     expect(await nav("/")).toContain('<a href="/demo/twincat">Live demo</a>');
     expect(await nav("/catalog")).toContain('<a href="/demo/twincat">Live demo</a>');
     expect(await nav("/demo/twincat")).toContain('<a href="/demo/twincat" aria-current="page">Live demo</a>');

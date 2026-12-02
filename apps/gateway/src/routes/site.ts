@@ -6,7 +6,7 @@ import type { AppDeps } from "../context";
 import type { PricedResource, Product } from "../platform/product";
 import { agentsScene, maritimeScene, paymentScene, SCENES_CSS, tradingScene } from "./site-scenes";
 import { offeredSubject } from "./catalog-model";
-import { BRAND_MARK, coverageChip, esc, FAVICON, THEME_CSS } from "./site-theme";
+import { BRAND_MARK, coverageChip, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
 
 /**
  * The public site, served at `/` to browsers (agents keep getting JSON there). Rendered from the
@@ -65,6 +65,12 @@ const CSS = THEME_CSS + SCENES_CSS + PAGE_CSS;
 
 const JS = `
 document.documentElement.classList.add("js");
+// The phone menu jumps within this page, so close it on a tap (or Escape) instead of leaving it over the section.
+const menu = document.querySelector(".nav-mob");
+if (menu) {
+  menu.addEventListener("click", (e) => { if (e.target.closest("a")) menu.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+}
 const out = document.getElementById("try-out");
 for (const b of document.querySelectorAll("[data-try]")) {
   b.addEventListener("click", async () => {
@@ -379,6 +385,11 @@ export function headerActs(d: AppDeps, viewer: Viewer | null | undefined, anon: 
   return d.customers ? '<a class="btn text" href="/signin">Sign in</a><a class="btn filled" href="/signup">Get started</a>' : anon;
 }
 
+/** Phone-menu links for header buttons that are hidden on phones (the text-style "Sign in"). */
+export function menuExtras(d: AppDeps, viewer: Viewer | null | undefined): string {
+  return !viewer && d.customers ? '<a href="/signin">Sign in</a>' : "";
+}
+
 export function renderSite(d: AppDeps, viewer?: Viewer | null): string {
   const base = d.cfg.PUBLIC_BASE_URL;
   const mainnet = isMainnet(d.cfg);
@@ -398,6 +409,7 @@ export function renderSite(d: AppDeps, viewer?: Viewer | null): string {
   const trading = products.find((p) => p.id === "trading");
   const sites = products.find((p) => p.id === "sites");
 
+  const links = `<a href="#offer">What we offer</a><a href="#how">How it works</a><a href="#how-to-use">How to use</a><a href="#pricing">Pricing</a>${d.identity ? '<a href="#identity">Identity</a>' : ""}<a href="/catalog">Catalog</a><a href="/docs">API</a><a href="/wallet">Wallet</a>${d.cfg.DEMO_CREDITS_KEY ? '<a href="/demo/twincat">Live demo</a>' : ""}`;
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -414,8 +426,9 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
 <header class="appbar"><div class="wrap">
   <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
-  <nav aria-label="Main"><a href="#offer">What we offer</a><a href="#how">How it works</a><a href="#how-to-use">How to use</a><a href="#pricing">Pricing</a>${d.identity ? '<a href="#identity">Identity</a>' : ""}<a href="/catalog">Catalog</a><a href="/docs">API</a><a href="/wallet">Wallet</a>${d.cfg.DEMO_CREDITS_KEY ? '<a href="/demo/twincat">Live demo</a>' : ""}</nav>
+  <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${headerActs(d, viewer, '<a class="btn text" href="#try">Try it</a><a class="btn filled" href="#how-to-use">Get started</a>')}</div>
+  ${mobileNav(links, menuExtras(d, viewer))}
 </div></header>
 <main id="main"><div class="wrap">
   <div class="hero">

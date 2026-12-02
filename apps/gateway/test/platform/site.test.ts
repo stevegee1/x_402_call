@@ -44,6 +44,30 @@ describe("public site", () => {
     }
   });
 
+  it("phones get the same nav links in a menu that works without script, on every page", async () => {
+    const { env, html } = await page({ DEMO_CREDITS_KEY: "mk_test_notarealkey", TRADING_ENABLED: "true", DATABASE_URL: "postgres://unused/test" });
+    const css = /<style>([\s\S]*?)<\/style>/.exec(html)![1];
+    expect(css).toContain("@media (max-width:860px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}");
+    expect(css).toContain(".nav-mob{display:none}");
+    const hrefs = (s: string) => [...s.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    for (const path of ["/", "/catalog", "/docs", "/wallet", "/demo/twincat"]) {
+      const doc = path === "/" ? html : await (await env.fetch(`${BASE_URL}${path}`, { headers: { accept: BROWSER } })).text();
+      const desk = /<nav aria-label="Main" class="nav-desk">(.*?)<\/nav>/s.exec(doc)?.[1];
+      const mob = /<details class="nav-mob"><summary aria-label="Menu">.*?<\/summary><nav aria-label="Menu">(.*?)<\/nav><\/details>/s.exec(doc)?.[1];
+      expect(desk, path).toBeTruthy();
+      expect(mob, path).toBeTruthy();
+      expect(hrefs(mob!).slice(0, hrefs(desk!).length), path).toEqual(hrefs(desk!));
+      expect(hrefs(mob!), path).toContain("/demo/twincat");
+    }
+  });
+
+  it("the home page closes the phone menu after a same-page jump, and its script still parses", async () => {
+    const { html } = await page();
+    const js = /<script>([\s\S]*?)<\/script>/.exec(html)![1];
+    expect(js).toContain('document.querySelector(".nav-mob")');
+    expect(() => new Function(js)).not.toThrow();
+  });
+
   it("shows every resource at its catalog price, in both currencies", async () => {
     const { env, html } = await page();
     for (const p of env.deps.catalog.products) {
