@@ -1,10 +1,10 @@
-# How wearebase works
+# How AIRivet works
 
 As of 4 November 2026.
 
 ## Summary
 
-wearebase sells data one API call at a time, so a software agent can buy without an account, contract or person involved. An agent asks for data, is told the price with an HTTP 402 response, signs a USDC payment on Base, and gets the data back.
+AIRivet sells data one API call at a time, so a software agent can buy without an account, contract or person involved. An agent asks for data, is told the price with an HTTP 402 response, signs a USDC payment on Base, and gets the data back.
 
 The gateway hosts two products: Grid (carbon intensity from NESO) and Maritime (vessel data). Businesses can also pay with prepaid GBP credits and an API key.
 
@@ -61,7 +61,7 @@ On `SIGTERM` it stops taking requests and allows 1 second for settlements in fli
 
 Everything needed to discover and price the data is free; only the data calls cost money.
 
-1. **Open `/`.** A browser gets the wearebase page. An agent or `curl` gets JSON at the same address, based on the `Accept` header.
+1. **Open `/`.** A browser gets the AIRivet page. An agent or `curl` gets JSON at the same address, based on the `Accept` header.
 2. **Read the catalog.** `/v1/products` lists products and prices, and `/openapi.json` describes the API. `/status` shows data freshness.
 3. **Call a data endpoint without paying.** The gateway returns 402 with the price, the network and the address to pay. Nothing is stored or charged.
 

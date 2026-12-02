@@ -1,7 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
-  <POU Name="FB_WearebaseFeed" Id="{678b3e41-727b-01f9-e364-b64a6f44a04f}" SpecialFunc="None">
-    <Declaration><![CDATA[// One refresh of the plan inputs from the wearebase gateway, paid from a GBP credits account:
+// One refresh of the plan inputs from the AIRivet gateway, paid from a GBP credits account:
 //   1. GET /v1/trading/regional_carbon_intensity/<region>/history?from=<slot start>&to=<+horizon>  (GBP 0.042)
 //   2. GET /v1/trading/system_prices/latest                                                         (GBP 0.010)
 // A failed price call does not fail the refresh (the plan runs on carbon alone). Refusals (400, 401,
@@ -15,9 +12,9 @@
 //                                                  FB_IotHttpHeaderFieldMap, ETcIotHttpRequestType
 //   Tc3_JsonXml: FB_JsonDomParser, SJsonValue
 // Mirrors fetchPlanInputs() in ../../src/feed.ts.
-FUNCTION_BLOCK FB_WearebaseFeed
+FUNCTION_BLOCK FB_AIRivetFeed
 VAR_IN_OUT
-    aSlots : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot; // out: slot 0 = the half-hour containing nNowUnix
+    aSlots : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot; // out: slot 0 = the half-hour containing nNowUnix
 END_VAR
 VAR_INPUT
     bExecute      : BOOL;
@@ -66,9 +63,8 @@ VAR
     nOffset     : LINT;
     i           : INT;
 END_VAR
-]]></Declaration>
-    <Implementation>
-      <ST><![CDATA[// The client keeps its connection alive and must run every cycle.
+// @implementation
+// The client keeps its connection alive and must run every cycle.
 IF NOT fbClient.bConfigured THEN
     fbClient.sHostName := sHost;
     fbClient.nHostPort := nPort;
@@ -97,9 +93,9 @@ ELSIF rTrig.Q THEN
     nChargedCalls := 0;
     bPriceValid := FALSE;
     fPriceGbpMwh := 0;
-    nSlots := MAX(1, MIN(nHorizonSlots, GVL_Wearebase.MAX_SLOTS));
+    nSlots := MAX(1, MIN(nHorizonSlots, GVL_AIRivet.MAX_SLOTS));
     nSlotStartUnix := F_SlotStart(nNowUnix);
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -111,7 +107,7 @@ ELSIF rTrig.Q THEN
     sUri := CONCAT(sUri, '/history?from=');
     sUri := CONCAT(sUri, F_UnixToIso(nSlotStartUnix));
     sUri := CONCAT(sUri, '&to=');
-    sUri := CONCAT(sUri, F_UnixToIso(nSlotStartUnix + INT_TO_LINT(nSlots) * GVL_Wearebase.SLOT_SECONDS));
+    sUri := CONCAT(sUri, F_UnixToIso(nSlotStartUnix + INT_TO_LINT(nSlots) * GVL_AIRivet.SLOT_SECONDS));
     nState := 10;
     IF fbClient.bConfigured AND (sHost <> sConfHost OR nPort <> nConfPort) THEN
         sError := 'host or port changed: restart the TwinCAT runtime to apply';
@@ -180,12 +176,12 @@ CASE nState OF
                         END_IF
                         nOffset := nPeriod - nSlotStartUnix;
                         IF nPeriod >= 0 AND sQuality = 'ok' AND nOffset >= 0
-                           AND nOffset MOD GVL_Wearebase.SLOT_SECONDS = 0
-                           AND nOffset / GVL_Wearebase.SLOT_SECONDS < INT_TO_LINT(nSlots) THEN
+                           AND nOffset MOD GVL_AIRivet.SLOT_SECONDS = 0
+                           AND nOffset / GVL_AIRivet.SLOT_SECONDS < INT_TO_LINT(nSlots) THEN
                             jsonVal := fbJson.FindMember(jsonItem, 'value');
                             IF jsonVal <> 0 AND_THEN fbJson.IsNumber(jsonVal) THEN
-                                aSlots[LINT_TO_INT(nOffset / GVL_Wearebase.SLOT_SECONDS)].fGco2 := fbJson.GetDouble(jsonVal);
-                                aSlots[LINT_TO_INT(nOffset / GVL_Wearebase.SLOT_SECONDS)].bValid := TRUE;
+                                aSlots[LINT_TO_INT(nOffset / GVL_AIRivet.SLOT_SECONDS)].fGco2 := fbJson.GetDouble(jsonVal);
+                                aSlots[LINT_TO_INT(nOffset / GVL_AIRivet.SLOT_SECONDS)].bValid := TRUE;
                             END_IF
                         END_IF
                         nIdx := nIdx + 1;
@@ -239,7 +235,7 @@ CASE nState OF
                         sQuality := fbJson.GetString(jsonVal);
                     END_IF
                     jsonVal := fbJson.FindMember(jsonItem, 'value');
-                    IF (nPeriod >= 0 AND sQuality = 'ok' AND nPeriod >= nSlotStartUnix - GVL_Wearebase.PRICE_MAX_AGE_SECONDS AND jsonVal <> 0)
+                    IF (nPeriod >= 0 AND sQuality = 'ok' AND nPeriod >= nSlotStartUnix - GVL_AIRivet.PRICE_MAX_AGE_SECONDS AND jsonVal <> 0)
                        AND_THEN fbJson.IsNumber(jsonVal) THEN
                         fPriceGbpMwh := fbJson.GetDouble(jsonVal);
                         bPriceValid := TRUE;
@@ -261,7 +257,3 @@ CASE nState OF
     bBusy := FALSE;
     bError := TRUE;
 END_CASE
-]]></ST>
-    </Implementation>
-  </POU>
-</TcPlcObject>

@@ -56,7 +56,7 @@ export function parseOptions(argv: string[]): DemoOptions {
   };
   const o: DemoOptions = {
     gateway: values.gateway,
-    key: values.key ?? process.env.WEAREBASE_API_KEY,
+    key: values.key ?? process.env.AIRIVET_API_KEY,
     region: values.region!,
     fixture: values.fixture,
     now: values.now,
@@ -70,7 +70,7 @@ export function parseOptions(argv: string[]): DemoOptions {
   if (!REGIONS.includes(o.region as (typeof REGIONS)[number])) throw new Error(`--region must be one of: ${REGIONS.join(", ")}`);
   if (!Number.isFinite(o.priceCap) || o.priceCap < 0) throw new Error("--price-cap must be >= 0 (0 = off)");
   if (o.price !== undefined && !Number.isFinite(o.price)) throw new Error("--price must be a number");
-  if (!o.fixture && !(o.gateway && o.key)) throw new Error("give --fixture <file>, or --gateway <url> with --key (or WEAREBASE_API_KEY)");
+  if (!o.fixture && !(o.gateway && o.key)) throw new Error("give --fixture <file>, or --gateway <url> with --key (or AIRIVET_API_KEY)");
   if (o.fixture && o.gateway) throw new Error("--fixture and --gateway are exclusive");
   return o;
 }

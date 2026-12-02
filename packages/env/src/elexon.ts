@@ -27,7 +27,7 @@ export class ElexonClient {
   constructor(private readonly opts: ElexonClientOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? 15_000;
-    this.userAgent = opts.userAgent ?? "wearebase-ingest-env";
+    this.userAgent = opts.userAgent ?? "airivet-ingest-env";
     this.now = opts.now ?? Date.now;
   }
 

@@ -43,7 +43,7 @@ export class NesoClient {
   constructor(private readonly opts: NesoClientOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? 10_000;
-    this.userAgent = opts.userAgent ?? "wearebase-ingest-env";
+    this.userAgent = opts.userAgent ?? "airivet-ingest-env";
     this.minIntervalMs = opts.minIntervalMs ?? 0;
     this.now = opts.now ?? (() => performance.now());
     this.priority = new Set(opts.priorityResourceIds ?? []);

@@ -28,7 +28,7 @@ export class EaClient {
   constructor(private readonly opts: EaClientOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? 10_000;
-    this.userAgent = opts.userAgent ?? "wearebase-ingest-env";
+    this.userAgent = opts.userAgent ?? "airivet-ingest-env";
     this.now = opts.now ?? Date.now;
   }
 

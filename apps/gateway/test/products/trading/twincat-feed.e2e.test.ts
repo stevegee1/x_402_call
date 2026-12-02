@@ -1,6 +1,6 @@
 /**
  * Contract test for the TwinCAT demo (examples/twincat-carbon-scheduler): its client, which mirrors
- * the PLC's FB_WearebaseFeed call for call, against the real trading product, paying with a credits
+ * the PLC's FB_AIRivetFeed call for call, against the real trading product, paying with a credits
  * key. If the history or latest response shape, the paths or the credits rail change, this fails
  * before a controller in the field does.
  */

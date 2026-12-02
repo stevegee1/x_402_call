@@ -45,7 +45,7 @@ describe("TwinCAT live demo", () => {
   afterEach(() => vi.useRealTimers());
 
   async function houseKey(netGbp: number) {
-    const signup = await (await env.fetch(`${BASE_URL}/v1/credits/accounts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ company: "wearebase demo", email: "demo@b.test", country: "GB" }) })).json();
+    const signup = await (await env.fetch(`${BASE_URL}/v1/credits/accounts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ company: "AIRivet demo", email: "demo@b.test", country: "GB" }) })).json();
     if (netGbp > 0) await env.fetch(`${BASE_URL}/admin/credits/${signup.account_id}/topup`, { method: "POST", headers: { authorization: `Bearer ${ADMIN_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ net_gbp: netGbp, reference: "t" }) });
     return signup.api_key as string;
   }

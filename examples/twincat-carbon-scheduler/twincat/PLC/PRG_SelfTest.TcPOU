@@ -16,11 +16,11 @@ VAR
     sFirstFailure : STRING(255);
     bOk           : BOOL;
     i             : INT;
-    aSlots        : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;
+    aSlots        : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;
     fbPlan        : FB_PlanWindow;
     nCase         : INT;
     aSched        : ARRAY[1..8] OF FB_LoadScheduler;
-    aFeed         : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;
+    aFeed         : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;
     nT0           : LINT := 1796158800; // 2026-12-01T21:00:00Z
     nMin          : INT;
     nNow          : LINT;
@@ -317,7 +317,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: dip in the middle
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -354,7 +354,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: a tie goes to the earliest window
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -389,7 +389,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: the deadline rules out a cleaner late window
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -422,7 +422,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: no slack: must run now
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -449,7 +449,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: negative price: run now even though later is cleaner
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -486,7 +486,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: an invalid negative price is ignored
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -523,7 +523,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: no forecast at all: start now so the job completes
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -544,7 +544,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: a gap rules out the windows that cross it
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -575,7 +575,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: price at the cap defers the start, even at a small carbon cost
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -604,7 +604,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: price under the cap keeps the best window
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -633,7 +633,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: price at the cap with no later window keeps now
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -658,7 +658,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: a deadline past the forecast uses what is known
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -685,7 +685,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: price exactly at the cap defers
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -714,7 +714,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: a price of exactly zero is not negative
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -751,7 +751,7 @@ IF nCase = 0 THEN
         END_IF
     END_IF
     // plan: an all-zero forecast gives a zero saving, not a division by zero
-    FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO
+    FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO
         aSlots[i].fGco2 := 0;
         aSlots[i].bValid := FALSE;
     END_FOR
@@ -806,7 +806,7 @@ CASE nCase OF
             1:
                 nFStart := F_SlotStart(nNow);
                 nFSlots := 48;
-                nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;
+                nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;
                 FOR i := 0 TO 47 DO
                     aFeed[i].fGco2 := 200.0;
                     aFeed[i].bValid := TRUE;
@@ -872,7 +872,7 @@ CASE nCase OF
             1:
                 nFStart := F_SlotStart(nNow);
                 nFSlots := 48;
-                nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;
+                nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;
                 FOR i := 0 TO 47 DO
                     aFeed[i].fGco2 := 200.0;
                     aFeed[i].bValid := TRUE;
@@ -885,7 +885,7 @@ CASE nCase OF
             2:
                 nFStart := F_SlotStart(nNow);
                 nFSlots := 48;
-                nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;
+                nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;
                 FOR i := 0 TO 47 DO
                     aFeed[i].fGco2 := 200.0;
                     aFeed[i].bValid := TRUE;
@@ -1069,7 +1069,7 @@ CASE nCase OF
             2:
                 nFStart := F_SlotStart(nNow);
                 nFSlots := 48;
-                nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;
+                nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;
                 FOR i := 0 TO 47 DO
                     aFeed[i].fGco2 := 200.0;
                     aFeed[i].bValid := TRUE;
@@ -1135,7 +1135,7 @@ CASE nCase OF
             1:
                 nFStart := F_SlotStart(nNow);
                 nFSlots := 48;
-                nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;
+                nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;
                 FOR i := 0 TO 47 DO
                     aFeed[i].fGco2 := 200.0;
                     aFeed[i].bValid := TRUE;
@@ -1256,7 +1256,7 @@ CASE nCase OF
             1:
                 nFStart := F_SlotStart(nNow);
                 nFSlots := 48;
-                nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;
+                nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;
                 FOR i := 0 TO 47 DO
                     aFeed[i].fGco2 := 100.0;
                     aFeed[i].bValid := TRUE;

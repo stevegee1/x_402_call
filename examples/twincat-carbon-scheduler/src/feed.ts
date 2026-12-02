@@ -1,6 +1,6 @@
 /**
  * The two gateway calls the PLC makes per refresh, and how their bodies become plan inputs.
- * Mirrors FB_WearebaseFeed in ../twincat/src: same URLs, same header, same slot mapping, same
+ * Mirrors FB_AIRivetFeed in ../twincat/src: same URLs, same header, same slot mapping, same
  * status handling. The gateway contract test (apps/gateway/test/products/trading/
  * twincat-feed.e2e.test.ts) runs this against the real trading product with a credits key.
  */
@@ -37,7 +37,7 @@ export interface FeedResult {
   chargedCalls: number;
 }
 
-/** Per-request timeout, as tTimeout on FB_WearebaseFeed (covers sending and waiting). */
+/** Per-request timeout, as tTimeout on FB_AIRivetFeed (covers sending and waiting). */
 export const REQUEST_TIMEOUT_MS = 20_000;
 
 /** A failed refresh. chargedCalls > 0 means the carbon call was billed before it failed. */
@@ -124,7 +124,7 @@ export async function fetchPlanInputs(cfg: FeedConfig, nowUnix: number, fetchImp
       price = priceFromLatest((await latest.json()) as { data?: Period[] }, start);
     }
   } catch {
-    // Price is optional: plan on carbon alone, as FB_WearebaseFeed does.
+    // Price is optional: plan on carbon alone, as FB_AIRivetFeed does.
   }
   return { slotStartUnix: start, slots, priceValid: price.valid, priceGbpMwh: price.gbpMwh, chargedCalls: charged };
 }

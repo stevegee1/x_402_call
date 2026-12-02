@@ -19,7 +19,7 @@
 // Mirrors LoadScheduler in ../../src/scheduler.ts.
 FUNCTION_BLOCK FB_LoadScheduler
 VAR_IN_OUT
-    aFeedSlots : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot; // FB_WearebaseFeed's forecast
+    aFeedSlots : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot; // FB_AIRivetFeed's forecast
 END_VAR
 VAR_INPUT
     bRequest           : BOOL;          // rising edge: a new job (e.g. "pre-cool the thermal store")
@@ -30,7 +30,7 @@ VAR_INPUT
     fPriceCapGbpMwh    : LREAL := 0;    // 0 = off
     nReplanSeconds     : LINT := 7200;  // refresh the plan every 2 h while waiting
     nRetrySeconds      : LINT := 60;    // retry an unbilled failed refresh after 1 min
-    // what FB_WearebaseFeed reports this cycle
+    // what FB_AIRivetFeed reports this cycle
     bFeedDone          : BOOL;
     bFeedError         : BOOL;
     sFeedError         : STRING(255);
@@ -42,7 +42,7 @@ VAR_INPUT
 END_VAR
 VAR_OUTPUT
     bLoadEnable       : BOOL;
-    bFeedExecute      : BOOL;           // to FB_WearebaseFeed.bExecute on the next cycle
+    bFeedExecute      : BOOL;           // to FB_AIRivetFeed.bExecute on the next cycle
     eState            : E_SchedState;
     eStartReason      : E_PlanReason;   // why the load started (MUST_RUN when the latest start forced it)
     nPlannedStartUnix : LINT;
@@ -75,17 +75,17 @@ IF bAbort THEN
     RETURN;
 END_IF
 
-nLatestStart := nDeadlineUnix - INT_TO_LINT(nRunSlots) * GVL_Wearebase.SLOT_SECONDS;
+nLatestStart := nDeadlineUnix - INT_TO_LINT(nRunSlots) * GVL_AIRivet.SLOT_SECONDS;
 bStart := FALSE;
 CASE eState OF
 E_SchedState.IDLE:
     bLoadEnable := FALSE;
     IF bRising THEN
-        nDeadlineUnix := nNowUnix + INT_TO_LINT(nDeadlineSlots) * GVL_Wearebase.SLOT_SECONDS;
+        nDeadlineUnix := nNowUnix + INT_TO_LINT(nDeadlineSlots) * GVL_AIRivet.SLOT_SECONDS;
         bHavePlan := FALSE;
         sLastError := '';
         // No slack at all: start now and buy no data, since no forecast could change the answer.
-        IF nNowUnix >= nDeadlineUnix - INT_TO_LINT(nRunSlots) * GVL_Wearebase.SLOT_SECONDS THEN
+        IF nNowUnix >= nDeadlineUnix - INT_TO_LINT(nRunSlots) * GVL_AIRivet.SLOT_SECONDS THEN
             eStartReason := E_PlanReason.MUST_RUN;
             bStart := TRUE;
         ELSE
@@ -109,11 +109,11 @@ E_SchedState.FETCH:
         fbPlan(aSlots := aFeedSlots,
                nCount := nFeedSlots,
                nRunSlots := nRunSlots,
-               nDeadlineSlots := LINT_TO_INT((nDeadlineUnix - nFeedSlotStartUnix) / GVL_Wearebase.SLOT_SECONDS),
+               nDeadlineSlots := LINT_TO_INT((nDeadlineUnix - nFeedSlotStartUnix) / GVL_AIRivet.SLOT_SECONDS),
                bPriceValid := bFeedPriceValid,
                fPriceGbpMwh := fFeedPriceGbpMwh,
                fPriceCapGbpMwh := fPriceCapGbpMwh);
-        nPlannedStartUnix := nFeedSlotStartUnix + INT_TO_LINT(fbPlan.nStart) * GVL_Wearebase.SLOT_SECONDS;
+        nPlannedStartUnix := nFeedSlotStartUnix + INT_TO_LINT(fbPlan.nStart) * GVL_AIRivet.SLOT_SECONDS;
         bHavePlan := TRUE;
         sLastError := '';
         nNextFetch := nNowUnix + nReplanSeconds;
@@ -151,7 +151,7 @@ E_SchedState.RUN:
 END_CASE
 
 IF bStart THEN
-    nRunEndUnix := nNowUnix + INT_TO_LINT(nRunSlots) * GVL_Wearebase.SLOT_SECONDS;
+    nRunEndUnix := nNowUnix + INT_TO_LINT(nRunSlots) * GVL_AIRivet.SLOT_SECONDS;
     bLoadEnable := TRUE;
     eState := E_SchedState.RUN;
 END_IF

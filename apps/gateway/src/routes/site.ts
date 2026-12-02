@@ -403,7 +403,7 @@ export function renderSite(d: AppDeps, viewer?: Viewer | null): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>wearebase: intelligence for AI agents, paid per request</title>
+<title>AIRivet: intelligence for AI agents, paid per request</title>
 <meta name="description" content="${esc(description)}">
 ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-color" content="#0b57d0">
 <link rel="icon" href="${esc(FAVICON)}">
@@ -413,7 +413,7 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 <a class="skip" href="#main">Skip to content</a>
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
 <header class="appbar"><div class="wrap">
-  <a class="brand" href="/">${BRAND_MARK}<span>wearebase</span></a>
+  <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
   <nav aria-label="Main"><a href="#offer">What we offer</a><a href="#how">How it works</a><a href="#how-to-use">How to use</a><a href="#pricing">Pricing</a>${d.identity ? '<a href="#identity">Identity</a>' : ""}<a href="/catalog">Catalog</a><a href="/docs">API</a><a href="/wallet">Wallet</a>${d.cfg.DEMO_CREDITS_KEY ? '<a href="/demo/twincat">Live demo</a>' : ""}</nav>
   <div class="acts">${headerActs(d, viewer, '<a class="btn text" href="#try">Try it</a><a class="btn filled" href="#how-to-use">Get started</a>')}</div>
 </div></header>

@@ -7,9 +7,9 @@ VAR
     bJobRequest    AT %I* : BOOL;
     bJobAbort      AT %I* : BOOL;
     bChillerEnable AT %Q* : BOOL;
-    fbFeed         : FB_WearebaseFeed;
+    fbFeed         : FB_AIRivetFeed;
     fbScheduler    : FB_LoadScheduler;
-    aForecast      : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;
+    aForecast      : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;
     nNowUnix       : LINT;
 END_VAR
 VAR PERSISTENT

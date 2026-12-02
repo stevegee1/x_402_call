@@ -126,7 +126,7 @@ function shell(d: AppDeps, o: ShellOptions): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(o.title)} · wearebase</title>
+<title>${esc(o.title)} · AIRivet</title>
 <meta name="description" content="${esc(o.description)}">
 ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-color" content="#0b57d0">
 <link rel="icon" href="${esc(FAVICON)}">
@@ -136,7 +136,7 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 <a class="skip" href="#main">Skip to content</a>
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
 <header class="appbar"><div class="wrap">
-  <a class="brand" href="/">${BRAND_MARK}<span>wearebase</span></a>
+  <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
   <nav aria-label="Main">${nav("/#offer", "What we offer")}${nav("/catalog", "Catalog", "catalog")}${nav("/docs", "API reference", "docs")}${nav("/wallet", "Wallet", "wallet")}${d.cfg.DEMO_CREDITS_KEY ? nav("/demo/twincat", "Live demo", "demo") : ""}${nav("/#pricing", "Pricing")}</nav>
   <div class="acts">${headerActs(d, o.viewer, '<a class="btn filled" href="/#how-to-use">Get started</a>')}</div>
 </div></header>

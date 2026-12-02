@@ -4,7 +4,7 @@
     <Declaration><![CDATA[// TRUE and the average gCO2/kWh if every slot in [nStart, nStart + nLen) is valid and below nCount.
 FUNCTION F_WindowAvg : BOOL
 VAR_IN_OUT
-    aSlots : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;
+    aSlots : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;
 END_VAR
 VAR_INPUT
     nCount : INT;
@@ -23,7 +23,7 @@ END_VAR
       <ST><![CDATA[F_WindowAvg := FALSE;
 fAvg := 0;
 fSum := 0;
-IF nStart < 0 OR nLen < 1 OR nStart + nLen > nCount OR nStart + nLen > GVL_Wearebase.MAX_SLOTS THEN
+IF nStart < 0 OR nLen < 1 OR nStart + nLen > nCount OR nStart + nLen > GVL_AIRivet.MAX_SLOTS THEN
     RETURN;
 END_IF
 FOR i := nStart TO nStart + nLen - 1 DO

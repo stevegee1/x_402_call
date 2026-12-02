@@ -271,7 +271,7 @@ export function renderDemoPage(d: AppDeps, viewer?: Parameters<typeof pageShell>
   </div>
   <section class="card filled" aria-labelledby="how-h">
     <h3 id="how-h">Same logic as the PLC</h3>
-    <p class="muted">The decision and the state machine on this page are the TypeScript twin of the Structured Text library (FB_PlanWindow, FB_LoadScheduler, FB_WearebaseFeed). Both are tested against the same 53 hand-computed cases, and the PLC runs them itself in PRG_SelfTest. Prices are per request: GBP 0.042 for the 24-hour forecast, GBP 0.010 for the latest price.</p>
+    <p class="muted">The decision and the state machine on this page are the TypeScript twin of the Structured Text library (FB_PlanWindow, FB_LoadScheduler, FB_AIRivetFeed). Both are tested against the same 53 hand-computed cases, and the PLC runs them itself in PRG_SelfTest. Prices are per request: GBP 0.042 for the 24-hour forecast, GBP 0.010 for the latest price.</p>
   </section>
 </div>
 </div>`;

@@ -23,7 +23,7 @@ export type State = "idle" | "fetch" | "wait" | "run";
 /** E_SchedState codes on the PLC. */
 export const STATE_CODE: Record<State, number> = { idle: 0, fetch: 10, wait: 20, run: 30 };
 
-/** What FB_WearebaseFeed exposes each cycle: an edge-triggered, cyclic function block. */
+/** What FB_AIRivetFeed exposes each cycle: an edge-triggered, cyclic function block. */
 export interface FeedPoll {
   busy: boolean;
   done: boolean;

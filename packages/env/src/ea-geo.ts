@@ -44,7 +44,7 @@ export class EaGeoClient {
   constructor(private readonly opts: EaGeoClientOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? 30_000;
-    this.userAgent = opts.userAgent ?? "wearebase-ingest-env";
+    this.userAgent = opts.userAgent ?? "airivet-ingest-env";
     this.now = opts.now ?? Date.now;
     this.sites = opts.sites ?? SITES;
   }

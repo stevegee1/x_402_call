@@ -41,7 +41,7 @@ export class WalletSignIn {
 
   constructor(private readonly o: SignInOptions) {
     // A derived key: the session secret itself is never used for anything but its own purpose.
-    this.key = createHmac("sha256", o.secret).update("wearebase/wallet-signin/v1").digest();
+    this.key = createHmac("sha256", o.secret).update("wearebase/wallet-signin/v1").digest(); // pre-rebrand label, kept: changing it voids every live sign-in challenge
     this.host = new URL(o.baseUrl).host;
     this.now = o.now ?? Date.now;
   }
@@ -58,7 +58,7 @@ export class WalletSignIn {
       `${this.host} wants you to sign in with your Ethereum account:`,
       getAddress(address),
       "",
-      "View your wearebase payments and sessions. This signature does not move funds or approve any spending.",
+      "View your AIRivet payments and sessions. This signature does not move funds or approve any spending.",
       "",
       `URI: ${this.o.baseUrl}/wallet`,
       "Version: 1",

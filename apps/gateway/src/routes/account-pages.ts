@@ -464,7 +464,7 @@ function shell(title: string, body: string, opts: { signedIn: boolean; testnet: 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} · wearebase</title>
+<title>${esc(title)} · AIRivet</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b57d0">
 <link rel="icon" href="${esc(FAVICON)}">
@@ -474,7 +474,7 @@ function shell(title: string, body: string, opts: { signedIn: boolean; testnet: 
 <a class="skip" href="#main">Skip to content</a>
 ${opts.testnet ? `<div class="banner" role="note">Test environment. Payments use ${esc(opts.testnet)} test USDC; card top-ups use Stripe test mode.</div>` : ""}
 <header class="appbar"><div class="wrap">
-  <a class="brand" href="/">${BRAND_MARK}<span>wearebase</span></a>
+  <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
   <nav aria-label="Main"><a href="/#offer">What we offer</a><a href="/#how-to-use">How to use</a><a href="/#pricing">Pricing</a><a href="/openapi.json">API</a></nav>
   <div class="acts">${acts}</div>
 </div></header>

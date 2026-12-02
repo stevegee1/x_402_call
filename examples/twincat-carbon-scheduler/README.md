@@ -1,6 +1,6 @@
 # TwinCAT carbon-aware load scheduler
 
-A Beckhoff TwinCAT 3 PLC library that moves a flexible load (chiller pre-cooling a thermal store, EV charging, air compressors, batch heating) to the cleanest half-hours on the GB grid. It reads the wearebase trading feed over HTTPS, paid from a GBP credits account.
+A Beckhoff TwinCAT 3 PLC library that moves a flexible load (chiller pre-cooling a thermal store, EV charging, air compressors, batch heating) to the cleanest half-hours on the GB grid. It reads the AIRivet trading feed over HTTPS, paid from a GBP credits account.
 
 You give the controller a job: run for N half-hours, finish within M. It fetches the NESO regional carbon intensity forecast for its region, plus the latest Elexon imbalance price. It starts the load in the window with the lowest average forecast, replans as the forecast is revised, and always finishes by the deadline, even if the feed is down.
 
@@ -27,10 +27,10 @@ Window average 142.5 gCO2/kWh vs 165.8 if started now: 14.0% less carbon
 | Scheduling logic (`FB_PlanWindow`, `F_WindowAvg`, `F_BestWindow`) | Its TypeScript twin (`src/plan.ts`) passes the 15 shared vectors plus a 3,000-case property test. The same vectors are generated into `PRG_SelfTest`, which runs them **on the PLC**. |
 | Time and ISO parsing (`F_FiletimeToUnix`, `F_UnixToIso`, `F_IsoToUnix`) | The twin (`src/time.ts`) matches JavaScript `Date` on 5,000 sampled instants from 1970 to 9999 and passes 24 shared vectors, which `PRG_SelfTest` also runs. |
 | Job state machine (`FB_LoadScheduler`) | 8 hand-computed job timelines (`test/schedule-vectors.json`) run against the twin (`src/scheduler.ts`), and `PRG_SelfTest` runs them **on the PLC** with a scripted feed. They cover a planned start, a revised forecast, the feed refused all night, a billed failure, recovery, no slack, a hung request, and abort. A further test checks that in every timeline the load runs once, for exactly the run time, and is off by the deadline. |
-| HTTP client (`FB_WearebaseFeed`) | **The PLC block is not executed by any test** (it needs the Beckhoff libraries and a network). Its twin (`src/feed.ts`) runs against the **real gateway trading product** with a credits key in `apps/gateway/test/products/trading/twincat-feed.e2e.test.ts`: response shape, billing (GBP 0.052 per refresh), 402 with no credits, 503 on stale data, and no charge on refusals. Unit tests cover timeouts, a 200 body that isn't JSON, and a bad price body. |
+| HTTP client (`FB_AIRivetFeed`) | **The PLC block is not executed by any test** (it needs the Beckhoff libraries and a network). Its twin (`src/feed.ts`) runs against the **real gateway trading product** with a credits key in `apps/gateway/test/products/trading/twincat-feed.e2e.test.ts`: response shape, billing (GBP 0.052 per refresh), 402 with no credits, 503 on stale data, and no charge on refusals. Unit tests cover timeouts, a 200 body that isn't JSON, and a bad price body. |
 | Structured Text compiles in TwinCAT | **Not verified.** This was built on macOS without TwinCAT. The sources are checked for balanced blocks, defined names, constants and enum codes that match the twin, and generated files that are current. The first build in TwinCAT XAE is the real check. |
 
-The risk is concentrated in one function block. `FB_WearebaseFeed` is the only object that uses Beckhoff libraries (`test/tcpou.test.ts` enforces this). If anything fails to compile, look there first, at these calls:
+The risk is concentrated in one function block. `FB_AIRivetFeed` is the only object that uses Beckhoff libraries (`test/tcpou.test.ts` enforces this). If anything fails to compile, look there first, at these calls:
 
 | Call | Library |
 |---|---|
@@ -44,7 +44,7 @@ The risk is concentrated in one function block. `FB_WearebaseFeed` is the only o
 
 - TwinCAT 3.1 build 4024 or later, on an IPC with internet access (outbound HTTPS to the gateway).
 - A TF6760 TwinCAT 3 IoT HTTPS/REST licence, and the library references Tc3_IotBase, Tc3_JsonXml and Tc2_System.
-- A wearebase credits account and API key (`mk_live_…`). Top it up in GBP. Card or bank transfer, no wallet.
+- An AIRivet credits account and API key (`mk_live_…`). Top it up in GBP. Card or bank transfer, no wallet.
 - The IPC clock synced by NTP. Every time calculation runs on UTC from `F_GetSystemTime()`.
 
 ## Install
@@ -107,7 +107,7 @@ pnpm install
 # offline, on tonight's recorded London forecast (no network, no charge), with the PLC state machine stepped minute by minute
 pnpm --filter @mx/twincat-demo demo --fixture fixtures/london-2026-12-01T21.json --now 2026-12-01T21:10:00Z --simulate
 # live, against a gateway (two billed calls, GBP 0.052)
-WEAREBASE_API_KEY=mk_test_... pnpm --filter @mx/twincat-demo demo --gateway https://<gateway-host> --region london
+AIRIVET_API_KEY=mk_test_... pnpm --filter @mx/twincat-demo demo --gateway https://<gateway-host> --region london
 ```
 
 Options: `--run-slots 4` `--deadline-slots 24` `--price-cap 250` `--horizon 48` `--price -5` (offline only: pretend the latest SSP).

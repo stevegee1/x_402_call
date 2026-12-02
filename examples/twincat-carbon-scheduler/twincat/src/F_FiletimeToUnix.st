@@ -4,8 +4,8 @@ VAR_INPUT
     nFiletime : ULINT;
 END_VAR
 // @implementation
-IF nFiletime < GVL_Wearebase.FILETIME_UNIX_EPOCH THEN
+IF nFiletime < GVL_AIRivet.FILETIME_UNIX_EPOCH THEN
     F_FiletimeToUnix := -1;
 ELSE
-    F_FiletimeToUnix := ULINT_TO_LINT((nFiletime - GVL_Wearebase.FILETIME_UNIX_EPOCH) / 10000000);
+    F_FiletimeToUnix := ULINT_TO_LINT((nFiletime - GVL_AIRivet.FILETIME_UNIX_EPOCH) / 10000000);
 END_IF

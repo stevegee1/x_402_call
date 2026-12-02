@@ -101,7 +101,7 @@ table.stack thead{display:none}table.stack,table.stack tbody,table.stack tr,tabl
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 `;
 
-/** The wearebase mark: a rounded tile with a stylised relay "x" (agent ⇄ data). */
+/** The AIRivet mark: a rounded tile with a stylised relay "x" (agent ⇄ data). */
 export const BRAND_MARK = `<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b57d0"/><path d="M9 10l14 12M23 10L9 22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#c2e7ff"/></svg>`;
 
 export const FAVICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0b57d0"/><path d="M9 10l14 12M23 10L9 22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#c2e7ff"/></svg>')}`;

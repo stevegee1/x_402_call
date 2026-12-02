@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
-  <GVL Name="GVL_Wearebase" Id="{18575d60-abbe-10c2-86e6-ca66a3aea35f}" ParameterList="False">
+  <GVL Name="GVL_AIRivet" Id="{a33afa6f-701e-aec6-3832-f36427f34d82}" ParameterList="False">
     <Declaration><![CDATA[// Constants shared by every object in this library. Mirrors MAX_SLOTS, SLOT_SECONDS,
 // FILETIME_UNIX_EPOCH and PRICE_MAX_AGE_SECONDS in ../../src (checked by test/st-source.test.ts).
 {attribute 'qualified_only'}

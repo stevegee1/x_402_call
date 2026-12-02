@@ -59,7 +59,7 @@ describe("generated TwinCAT files", () => {
 
 describe("Structured Text sources agree with the TypeScript twin", () => {
   it("GVL constants match", () => {
-    const g = src("GVL_Wearebase");
+    const g = src("GVL_AIRivet");
     const c = (k: string) => new RegExp(`${k}\\s*:\\s*\\w+\\s*:=\\s*(\\d+)`).exec(g)![1];
     expect(Number(c("MAX_SLOTS"))).toBe(MAX_SLOTS);
     expect(Number(c("SLOT_SECONDS"))).toBe(SLOT_SECONDS);
@@ -78,7 +78,7 @@ describe("Structured Text sources agree with the TypeScript twin", () => {
   });
 
   it("the feed asks for the same paths and sends the same header as the TypeScript client", () => {
-    const f = src("FB_WearebaseFeed");
+    const f = src("FB_AIRivetFeed");
     expect(f).toContain("'/v1/trading/regional_carbon_intensity/'");
     expect(f).toContain("'/history?from='");
     expect(f).toContain("'&to='");
@@ -90,7 +90,7 @@ describe("Structured Text sources agree with the TypeScript twin", () => {
 
   it("the PLC's operator messages are the TypeScript client's", async () => {
     const { statusMessage } = await import("../src/feed");
-    const f = src("FB_WearebaseFeed");
+    const f = src("FB_AIRivetFeed");
     for (const s of [400, 401, 402, 404, 503]) expect(f).toContain(`${s}: sError := '${statusMessage(s)}';`);
   });
 });
@@ -119,8 +119,8 @@ describe("Structured Text sources are structurally sound", () => {
     }
   });
 
-  it("only FB_WearebaseFeed and the example program touch Beckhoff libraries", () => {
+  it("only FB_AIRivetFeed and the example program touch Beckhoff libraries", () => {
     const users = sources.filter((s) => /\b(FB_Iot\w+|FB_JsonDomParser|SJsonValue|ETcIotHttpRequestType|F_GetSystemTime)\b/.test(stripComments(s.text))).map((s) => s.name);
-    expect(users.sort()).toEqual(["FB_WearebaseFeed", "PRG_LoadScheduler"]);
+    expect(users.sort()).toEqual(["FB_AIRivetFeed", "PRG_LoadScheduler"]);
   });
 });

@@ -4,7 +4,7 @@
     <Declaration><![CDATA[// Lowest-average complete window starting in [nFirst, nLast]. Strict < keeps the earliest on a tie.
 FUNCTION F_BestWindow : BOOL
 VAR_IN_OUT
-    aSlots : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;
+    aSlots : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;
 END_VAR
 VAR_INPUT
     nCount : INT;

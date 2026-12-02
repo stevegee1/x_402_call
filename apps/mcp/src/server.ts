@@ -51,9 +51,9 @@ export async function loadCatalog(gateway: string, f: typeof fetch = fetch, time
 
 export function createMcpServer(d: ServerDeps) {
   const f = d.fetch ?? fetch;
-  const log = d.log ?? ((m: string) => console.error(`[wearebase-mcp] ${m}`));
+  const log = d.log ?? ((m: string) => console.error(`[airivet-mcp] ${m}`));
   const now = d.now ?? Date.now;
-  const server = new McpServer({ name: "wearebase-data", version: "0.2.0" });
+  const server = new McpServer({ name: "airivet-data", version: "0.2.0" });
   let session: Session | undefined;
   const registered = new Set<string>();
 

@@ -12,7 +12,7 @@ Add this to your MCP client's configuration (Claude Desktop: Settings, Developer
 ```json
 {
   "mcpServers": {
-    "wearebase": {
+    "airivet": {
       "command": "npx",
       "args": ["tsx", "/path/to/x_402_call/apps/mcp/src/index.ts"],
       "env": {

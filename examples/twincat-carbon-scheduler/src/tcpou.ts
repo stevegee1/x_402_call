@@ -47,7 +47,7 @@ export function parseSt(name: string, text: string): StObject {
 
 /** A stable GUID per object name, so regenerating never churns the files. */
 export function guid(name: string): string {
-  const h = createHash("sha1").update(`wearebase-twincat:${name}`).digest("hex");
+  const h = createHash("sha1").update(`wearebase-twincat:${name}`).digest("hex"); // pre-rebrand seed, kept so unchanged objects keep their GUIDs
   return `{${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}}`;
 }
 
@@ -137,7 +137,7 @@ function answerSt(a: ScheduleAnswer): string {
   return [
     "        nFStart := F_SlotStart(nNow);",
     `        nFSlots := ${SCRIPTED_HORIZON};`,
-    "        nBase := (nFStart - nT0) / GVL_Wearebase.SLOT_SECONDS;",
+    "        nBase := (nFStart - nT0) / GVL_AIRivet.SLOT_SECONDS;",
     `        FOR i := 0 TO ${SCRIPTED_HORIZON - 1} DO`,
     `            aFeed[i].fGco2 := ${lreal(a.forecast.base)};`,
     "            aFeed[i].bValid := TRUE;",
@@ -221,7 +221,7 @@ export function selfTest(v: Vectors, sv: ScheduleVectors): StObject {
   for (const c of v.isoParseOnly) body.push(check(`F_IsoToUnix(${stString(c.iso)}) = ${c.unix}`, `parse: ${c.name}`));
   for (const c of v.plan) {
     body.push(`// plan: ${c.name}`);
-    body.push(`FOR i := 0 TO GVL_Wearebase.MAX_SLOTS - 1 DO\n    aSlots[i].fGco2 := 0;\n    aSlots[i].bValid := FALSE;\nEND_FOR`);
+    body.push(`FOR i := 0 TO GVL_AIRivet.MAX_SLOTS - 1 DO\n    aSlots[i].fGco2 := 0;\n    aSlots[i].bValid := FALSE;\nEND_FOR`);
     c.slots.forEach((s, i) => {
       if (s !== null) body.push(`aSlots[${i}].fGco2 := ${lreal(s)};\naSlots[${i}].bValid := TRUE;`);
     });
@@ -264,11 +264,11 @@ export function selfTest(v: Vectors, sv: ScheduleVectors): StObject {
     "    sFirstFailure : STRING(255);",
     "    bOk           : BOOL;",
     "    i             : INT;",
-    "    aSlots        : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;",
+    "    aSlots        : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;",
     "    fbPlan        : FB_PlanWindow;",
     "    nCase         : INT;",
     `    aSched        : ARRAY[1..${n}] OF FB_LoadScheduler;`,
-    "    aFeed         : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot;",
+    "    aFeed         : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot;",
     `    nT0           : LINT := ${t0}; // ${sv.t0}`,
     "    nMin          : INT;",
     "    nNow          : LINT;",

@@ -4,7 +4,7 @@
 // Mirrors planWindow() in ../../src/plan.ts; PRG_SelfTest runs the shared vectors.
 FUNCTION_BLOCK FB_PlanWindow
 VAR_IN_OUT
-    aSlots : ARRAY[0..GVL_Wearebase.MAX_SLOTS - 1] OF ST_CarbonSlot; // slot 0 = the half-hour containing now
+    aSlots : ARRAY[0..GVL_AIRivet.MAX_SLOTS - 1] OF ST_CarbonSlot; // slot 0 = the half-hour containing now
 END_VAR
 VAR_INPUT
     nCount          : INT;   // slots filled in aSlots
@@ -34,9 +34,9 @@ VAR
     fLater     : LREAL;
 END_VAR
 // @implementation
-nN := MAX(0, MIN(nCount, GVL_Wearebase.MAX_SLOTS));
-nLen := MAX(1, MIN(nRunSlots, GVL_Wearebase.MAX_SLOTS));
-nDeadline := MIN(nDeadlineSlots, GVL_Wearebase.MAX_SLOTS);
+nN := MAX(0, MIN(nCount, GVL_AIRivet.MAX_SLOTS));
+nLen := MAX(1, MIN(nRunSlots, GVL_AIRivet.MAX_SLOTS));
+nDeadline := MIN(nDeadlineSlots, GVL_AIRivet.MAX_SLOTS);
 nLastStart := MIN(nDeadline - nLen, nN - nLen);
 bRunNowValid := F_WindowAvg(aSlots := aSlots, nCount := nN, nStart := 0, nLen := nLen, fAvg => fRunNowAvg);
 

@@ -43,7 +43,7 @@ export class CkanCsvClient {
   constructor(private readonly opts: CkanCsvClientOptions) {
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? 30_000;
-    this.userAgent = opts.userAgent ?? "wearebase-ingest-env";
+    this.userAgent = opts.userAgent ?? "airivet-ingest-env";
     this.now = opts.now ?? Date.now;
     this.maxBytes = opts.maxBytes ?? 50 * 1024 * 1024;
   }

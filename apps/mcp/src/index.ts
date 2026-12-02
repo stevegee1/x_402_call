@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * wearebase data MCP server (stdio). Runs on the CUSTOMER side, next to their agent:
+ * AIRivet data MCP server (stdio). Runs on the CUSTOMER side, next to their agent:
  *   - one tool per endpoint the gateway sells, generated from its catalog (maritime, grid, ...)
  *   - buy_session: prepay once with x402, then paid tools read from the session automatically
  *   - pays with the customer's own wallet (x402) and/or their fiat-credit API key
@@ -32,7 +32,7 @@ const policy: Policy = env.MX_POLICY_FILE
 
 const signer = env.MX_WALLET_PRIVATE_KEY ? privateKeyToAccount(env.MX_WALLET_PRIVATE_KEY as `0x${string}`) : undefined;
 const apiKey = env.MX_API_KEY;
-if (!signer && !apiKey) console.error("[wearebase-mcp] neither MX_WALLET_PRIVATE_KEY nor MX_API_KEY set: paid tools will return 402 details only");
+if (!signer && !apiKey) console.error("[airivet-mcp] neither MX_WALLET_PRIVATE_KEY nor MX_API_KEY set: paid tools will return 402 details only");
 
 const client = createPolicyClient({
   policy,
@@ -40,7 +40,7 @@ const client = createPolicyClient({
   credits: apiKey ? { apiKey, origins: [origin] } : undefined,
   spendLogPath: env.MX_SPEND_LOG,
   report: apiKey ? { url: `${gateway}/v1/policy/events`, apiKey } : undefined,
-  onEvent: (e) => console.error(`[wearebase-mcp] ${e.type} ${e.code ?? ""} ${e.url} ${e.amount ?? ""} ${e.currency ?? ""}`),
+  onEvent: (e) => console.error(`[airivet-mcp] ${e.type} ${e.code ?? ""} ${e.url} ${e.amount ?? ""} ${e.currency ?? ""}`),
 });
 
 const { server, addCatalog, registered } = createMcpServer({ gateway, policy, client });
@@ -52,11 +52,11 @@ async function loadWithRetry() {
   for (let attempt = 0; ; attempt++) {
     try {
       const added = addCatalog(await loadCatalog(gateway));
-      console.error(`[wearebase-mcp] catalog loaded: ${added} tools`);
+      console.error(`[airivet-mcp] catalog loaded: ${added} tools`);
       return added;
     } catch (e) {
       const wait = Math.min(60_000, 1_000 * 2 ** attempt);
-      console.error(`[wearebase-mcp] catalog unavailable (${(e as Error).message}); retrying in ${wait / 1000}s`);
+      console.error(`[airivet-mcp] catalog unavailable (${(e as Error).message}); retrying in ${wait / 1000}s`);
       await new Promise((r) => setTimeout(r, wait));
     }
   }
@@ -64,4 +64,4 @@ async function loadWithRetry() {
 const first = await Promise.race([loadWithRetry(), new Promise<null>((r) => setTimeout(() => r(null), 10_000))]);
 await server.connect(new StdioServerTransport());
 if (first === null) void loadWithRetry().then((n) => n && server.sendToolListChanged());
-console.error(`[wearebase-mcp] ready: gateway=${gateway} network=${network} wallet=${signer?.address ?? "none"} credits=${apiKey ? "yes" : "no"} tools=${registered.size + 3}`);
+console.error(`[airivet-mcp] ready: gateway=${gateway} network=${network} wallet=${signer?.address ?? "none"} credits=${apiKey ? "yes" : "no"} tools=${registered.size + 3}`);
