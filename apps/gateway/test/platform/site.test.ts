@@ -48,9 +48,11 @@ describe("public site", () => {
   it("phones get the same nav links in a menu that works without script, on every page", async () => {
     const { env, html } = await page({ DEMO_CREDITS_KEY: "mk_test_notarealkey", TRADING_ENABLED: "true", DATABASE_URL: "postgres://unused/test" });
     const css = /<style>([\s\S]*?)<\/style>/.exec(html)![1];
-    expect(css).toContain("@media (max-width:860px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}");
+    expect(css).toContain("@media (max-width:1024px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}}");
+    expect(css, "one row or the menu, never two rows").toContain(".appbar nav.nav-desk{flex-wrap:nowrap;white-space:nowrap}");
+    expect(css, "the 10-link home bar needs ~1140px, more than the 1132px content column").toContain(".appbar.wide .wrap{max-width:1320px}");
     expect(css).toContain(".nav-mob{display:none}");
-    expect(css, "the 9-link home nav switches before it would wrap").toContain("@media (max-width:1240px){.appbar.wide nav.nav-desk{display:none}");
+    expect(css, "the home nav switches before it would overflow").toContain("@media (max-width:1280px){.appbar.wide nav.nav-desk{display:none}");
     expect(html).toContain('<header class="appbar wide">');
     const hrefs = (s: string) => [...s.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
     for (const path of ["/", "/catalog", "/docs", "/wallet", "/demo/twincat"]) {

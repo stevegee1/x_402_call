@@ -43,6 +43,10 @@ a{color:var(--primary)}
 .brand{display:flex;align-items:center;gap:10px;font:500 20px/1 var(--font-display);color:var(--on-surface);text-decoration:none;letter-spacing:-.2px}
 .brand svg{flex:none}
 .appbar nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+/* The desktop nav is one row or the menu, never two rows: the breakpoints below are set from measured widths. */
+.appbar nav.nav-desk{flex-wrap:nowrap;white-space:nowrap}
+/* The home bar holds up to 10 links (about 1140px measured): it gets more room than the 1132px content column. */
+.appbar.wide .wrap{max-width:1320px}
 .appbar nav a{color:var(--on-surface-v);text-decoration:none;font-size:14px;font-weight:500;padding:8px 12px;border-radius:999px;transition:background .2s var(--ease-std),color .2s var(--ease-std)}
 .appbar nav a:hover{background:var(--surface-ch);color:var(--on-surface)}
 .appbar .acts{display:flex;gap:8px}
@@ -103,9 +107,11 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}footer a{
 .nav-mob[open] summary{background:var(--secondary-container);color:var(--on-secondary-container)}
 .appbar .nav-mob nav{position:absolute;left:0;right:0;top:100%;margin:0;flex-direction:column;flex-wrap:nowrap;gap:2px;padding:8px 16px 16px;background:var(--surface);border-bottom:1px solid var(--outline-v);box-shadow:0 8px 16px rgba(0,0,0,.12);max-height:calc(100vh - 64px);overflow-y:auto}
 .appbar .nav-mob nav a{font-size:16px;padding:12px 16px}
-@media (max-width:860px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}.appbar .wrap{gap:8px}}
-/* The home page nav has up to 9 links: it would wrap to two rows below this width, so it switches to the menu earlier. */
-@media (max-width:1240px){.appbar.wide nav.nav-desk{display:none}.appbar.wide .acts{margin-left:auto}.appbar.wide .nav-mob{display:block}}
+/* Other pages' bars need about 915px of content (963px viewport); the menu takes over below 1024px, with room for wider fonts. */
+@media (max-width:1024px){.appbar nav.nav-desk{display:none}.appbar .acts{margin-left:auto}.nav-mob{display:block}}
+@media (max-width:860px){.appbar .wrap{gap:8px}}
+/* The home bar needs about 1188px of viewport with all 10 links; below 1280px it switches to the menu. */
+@media (max-width:1280px){.appbar.wide nav.nav-desk{display:none}.appbar.wide .acts{margin-left:auto}.appbar.wide .nav-mob{display:block}}
 @media (max-width:640px){.wrap{padding:0 16px}.card{padding:20px;border-radius:20px}
 table.stack thead{display:none}table.stack,table.stack tbody,table.stack tr,table.stack td{display:block}table.stack tr{border-top:1px solid var(--outline-v);padding:12px 0}table.stack td{border:0;padding:2px 0}table.stack td code{white-space:normal;overflow-wrap:anywhere}table.stack td.num{display:inline-block;margin-right:16px;font-weight:500}table.stack td.num::before{content:attr(data-label) " ";font-weight:400;color:var(--on-surface-v)}
 .appbar .acts .btn.text{display:none}}
@@ -114,7 +120,7 @@ table.stack thead{display:none}table.stack,table.stack tbody,table.stack tr,tabl
 
 /**
  * The phone menu: the same links as the desktop nav, in a <details> so it opens with no script
- * (most pages have none, by CSP). Shown below 860px, where the desktop nav is hidden. Same-page
+ * (most pages have none, by CSP). Shown below 1024px (1280px on the home page), where the desktop nav is hidden. Same-page
  * links on the home page close it from the home page script; every other link loads a new page.
  * `extra` holds links whose header buttons are hidden on phones (Sign in).
  */
