@@ -95,7 +95,7 @@ export const SCENES_CSS = `
 @keyframes spin{to{transform:rotate(360deg)}}
 `;
 
-/** Agent ⇄ AIRivet ⇄ Base: the x402 round trip, with the session fast path in the caption. */
+/** Agent ⇄ AIRivets ⇄ Base: the x402 round trip, with the session fast path in the caption. */
 export function paymentScene(price: string, network: string, id = "pay"): string {
   const pill = (x: number, y: number, w: number, label: string, cls: string) =>
     `<g class="cap ${cls}" transform="translate(${x - w / 2},${y})"><rect width="${w}" height="26" rx="13" class="node"/><text x="${w / 2}" y="17.5" text-anchor="middle" class="t-md">${label}</text></g>`;
@@ -109,7 +109,7 @@ export function paymentScene(price: string, network: string, id = "pay"): string
   <text y="70" text-anchor="middle" class="t-md">Your agent</text></g>
 <g transform="translate(320,160)"><circle r="48" class="node-p"/>
   <path d="M-16 -14l32 28M16 -14l-32 28" class="stroke-p" stroke-width="6" stroke-linecap="round"/><circle r="4.5" fill="#fff"/>
-  <text y="70" text-anchor="middle" class="t-md">AIRivet</text></g>
+  <text y="70" text-anchor="middle" class="t-md">AIRivets</text></g>
 <g transform="translate(550,160)"><circle r="58" class="glow-c ink-t" opacity=".15"/><circle r="48" class="node"/>
   <rect x="-22" y="-22" width="44" height="13" rx="4" class="ink-v" opacity=".35"/><rect x="-22" y="-6" width="44" height="13" rx="4" class="ink-v" opacity=".55"/><rect x="-22" y="10" width="44" height="13" rx="4" class="ink-t"/>
   <text y="70" text-anchor="middle" class="t-md">${network}</text>
@@ -132,7 +132,7 @@ export function agentsScene(): string {
   ${badge ? `<g transform="translate(18,-18)"><g class="badge ${badge}"><circle r="9" class="ink-t"/><path d="M-4 0l2.8 2.8L4-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g></g>` : ""}</g>`;
   return `<svg class="scene agents" viewBox="0 0 360 230" role="img" aria-labelledby="ag-t ag-d">
 <title id="ag-t">Agents interacting with the gateway</title>
-<desc id="ag-d">Four AI agents exchange requests and payments with AIRivet. Agents with a verified on-chain identity get a check mark and a higher allowance.</desc>
+<desc id="ag-d">Four AI agents exchange requests and payments with AIRivets. Agents with a verified on-chain identity get a check mark and a higher allowance.</desc>
 <line x1="62" y1="54" x2="180" y2="112" class="stroke-p flow" stroke-width="2"/><line x1="298" y1="54" x2="180" y2="112" class="stroke-t flow r" stroke-width="2"/>
 <line x1="62" y1="170" x2="180" y2="112" class="stroke-t flow" stroke-width="2"/><line x1="298" y1="170" x2="180" y2="112" class="stroke-p flow r" stroke-width="2"/>
 <g transform="translate(180,112)"><g class="hub"><circle r="36" class="node-p"/><path d="M-10 -9l20 18M10 -9l-20 18" class="stroke-p" stroke-width="4" stroke-linecap="round"/></g></g>

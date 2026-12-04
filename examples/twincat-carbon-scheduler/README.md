@@ -1,6 +1,6 @@
 # TwinCAT carbon-aware load scheduler
 
-A Beckhoff TwinCAT 3 PLC library that moves a flexible load (chiller pre-cooling a thermal store, EV charging, air compressors, batch heating) to the cleanest half-hours on the GB grid. It reads the AIRivet trading feed over HTTPS, paid from a GBP credits account.
+A Beckhoff TwinCAT 3 PLC library that moves a flexible load (chiller pre-cooling a thermal store, EV charging, air compressors, batch heating) to the cleanest half-hours on the GB grid. It reads the AIRivets trading feed over HTTPS, paid from a GBP credits account.
 
 You give the controller a job: run for N half-hours, finish within M. It fetches the NESO regional carbon intensity forecast for its region, plus the latest Elexon imbalance price. It starts the load in the window with the lowest average forecast, replans as the forecast is revised, and always finishes by the deadline, even if the feed is down.
 
@@ -44,7 +44,7 @@ The risk is concentrated in one function block. `FB_AIRivetFeed` is the only obj
 
 - TwinCAT 3.1 build 4024 or later, on an IPC with internet access (outbound HTTPS to the gateway).
 - A TF6760 TwinCAT 3 IoT HTTPS/REST licence, and the library references Tc3_IotBase, Tc3_JsonXml and Tc2_System.
-- An AIRivet credits account and API key (`mk_live_…`). Top it up in GBP. Card or bank transfer, no wallet.
+- An AIRivets credits account and API key (`mk_live_…`). Top it up in GBP. Card or bank transfer, no wallet.
 - The IPC clock synced by NTP. Every time calculation runs on UTC from `F_GetSystemTime()`.
 
 ## Install

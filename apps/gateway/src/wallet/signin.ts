@@ -58,7 +58,7 @@ export class WalletSignIn {
       `${this.host} wants you to sign in with your Ethereum account:`,
       getAddress(address),
       "",
-      "View your AIRivet payments and sessions. This signature does not move funds or approve any spending.",
+      "View your AIRivets payments and sessions. This signature does not move funds or approve any spending.",
       "",
       `URI: ${this.o.baseUrl}/wallet`,
       "Version: 1",

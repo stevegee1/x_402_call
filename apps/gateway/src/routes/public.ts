@@ -201,7 +201,7 @@ export function openapi(d: AppDeps) {
   return {
     openapi: "3.1.0",
     info: {
-      title: "AIRivet data API",
+      title: "AIRivets data API",
       version: "0.3.0",
       description: [
         `${offeredSubject(d.catalog.products)} intelligence, sold per request.`,

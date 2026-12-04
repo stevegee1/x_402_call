@@ -29,6 +29,9 @@ section{padding:80px 0;border-top:1px solid var(--outline-v)}
 .offer .art{background:var(--surface);border-radius:18px;padding:10px;margin-bottom:8px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden}.offer .art .scene{max-height:100%;width:auto;max-width:100%}
 .offer p{color:var(--on-surface-v);margin:0}
 .offer ul{margin:4px 0 0;padding-left:20px;color:var(--on-surface-v)}.offer li{margin:2px 0}
+.offer .who{margin-top:auto;padding:14px 16px;border-radius:16px;background:var(--secondary-container);color:var(--on-secondary-container)}
+.offer .who-h{display:block;font:600 12px/1.4 var(--font);letter-spacing:.5px;text-transform:uppercase}
+.offer .who ul{color:inherit;margin:6px 0 0}
 .steps{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:0 0 32px;padding:0;counter-reset:s}
 .steps li{counter-increment:s;background:var(--surface-dim);border:1px solid var(--outline-v);border-radius:24px;padding:24px}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);font-weight:500;margin-bottom:16px}
@@ -200,6 +203,30 @@ function sessionsCard(p: Product): string {
 }
 
 /** The home page's grid card: trading features listed only when this server sells them. */
+/**
+ * "Who buys it": buyer types, not company names. A named company on a public page reads as an
+ * endorsement; real targets live in docs/sales/segments.md.
+ */
+export const BUYERS = {
+  industrial: [
+    "A factory's Beckhoff controller moving chiller, compressor and batch-heating runs into the cleanest hours, on its own",
+    "A cold store pre-cooling overnight when the grid is windiest, without missing a delivery window",
+  ],
+  maritime: [
+    "A marine insurer's pricing agent checking anchorage queues and vessels going dark before it quotes a voyage",
+    "A commodities desk watching tanker queues off a port as an early supply signal",
+  ],
+  trading: [
+    "A power-trading desk backtesting on forecasts as they were known at the time, with no look-ahead",
+    "An AI trading agent buying the latest imbalance price per call instead of a yearly data licence",
+  ],
+  sites: [
+    "A colocation operator in Slough timing generator tests and battery charging into the cleanest hours, with a dated report for its sustainability audit",
+    "A site-selection team comparing flood, water and heat-reuse risk across candidate sites",
+  ],
+} as const;
+const whoBuys = (lines: readonly string[]) =>
+  `<div class="who"><span class="who-h">Who buys it</span><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 function gridCard(grid: Product, o: ReturnType<typeof offers>): string {
   const items = [
     o.history ? "Point-in-time history: the data as it was known, for backtests without look-ahead" : "",
@@ -218,7 +245,8 @@ function gridCard(grid: Product, o: ReturnType<typeof offers>): string {
   return `<article class="card ">${trading ? `<div class="art">${tradingScene()}</div>` : ""}
         <div class="card-head"><h3>${trading ? "Intelligence for AI trading platforms" : "Grid carbon intelligence"}</h3>${statusChip(grid)}</div>
         <p>${intro}</p>
-        <ul>${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></article>`;
+        <ul>${list.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${whoBuys(trading ? BUYERS.trading : BUYERS.industrial)}</article>`;
 }
 
 /** The home page's trading-feed card, listing push and sessions only when this server sells them. */
@@ -234,7 +262,8 @@ function tradingCard(trading: Product, o: ReturnType<typeof offers>): string {
   return `<article class="card "><div class="art">${tradingScene()}</div>
         <div class="card-head"><h3>Intelligence for AI trading platforms</h3>${statusChip(trading)}</div>
         <p>Every half-hourly GB power series from the system operator and Elexon, with every published version kept:</p>
-        <ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></article>`;
+        <ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${whoBuys(BUYERS.trading)}</article>`;
 }
 
 /** The home page's site-intelligence card. */
@@ -250,7 +279,8 @@ function sitesCard(sites: Product): string {
   return `<article class="card ">
         <div class="card-head"><h3>Data-centre site intelligence</h3>${statusChip(sites)}</div>
         <p>One report per UK data-centre site (Slough, Docklands, Hayes), from public sources we record every day:</p>
-        <ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></article>`;
+        <ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${whoBuys(BUYERS.sites)}</article>`;
 }
 
 /** A concrete, callable URL for a product: its first resource that needs only one path value. */
@@ -415,7 +445,7 @@ export function renderSite(d: AppDeps, viewer?: Viewer | null): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AIRivet: intelligence for AI agents, paid per request</title>
+<title>AIRivets: intelligence for AI agents, paid per request</title>
 <meta name="description" content="${esc(description)}">
 ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-color" content="#0b57d0">
 <link rel="icon" href="${esc(FAVICON)}">
@@ -425,7 +455,7 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 <a class="skip" href="#main">Skip to content</a>
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
 <header class="appbar wide"><div class="wrap">
-  <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
+  <a class="brand" href="/">${BRAND_MARK}<span>AIRivets</span></a>
   <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${headerActs(d, viewer, '<a class="btn text" href="#try">Try it</a><a class="btn filled" href="#how-to-use">Get started</a>')}</div>
   ${mobileNav(links, menuExtras(d, viewer))}
@@ -464,7 +494,8 @@ ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use
       <article class="card "><div class="art">${maritimeScene()}</div>
         <div class="card-head"><h3>Maritime intelligence</h3>${maritime ? statusChip(maritime) : ""}</div>
         <p>AIS vessel positions turned into signals a model can use:</p>
-        <ul><li>Live vessel snapshots and tracks</li><li>Traffic density on an H3 grid</li><li>Anchorage queues and wait times</li><li>Anomalies: vessels going dark, jumps, loitering</li></ul></article>
+        <ul><li>Live vessel snapshots and tracks</li><li>Traffic density on an H3 grid</li><li>Anchorage queues and wait times</li><li>Anomalies: vessels going dark, jumps, loitering</li></ul>
+        ${whoBuys(BUYERS.maritime)}</article>
       ${trading ? tradingCard(trading, o) : ""}
       ${sites ? sitesCard(sites) : ""}
       ${grid ? gridCard(grid, trading ? { ...o, history: false, stream: false } : o) : ""}

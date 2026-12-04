@@ -1,4 +1,6 @@
 import { EnvCache } from "@mx/env";
+import { BUYERS } from "../../src/routes/site";
+import { esc } from "../../src/routes/site-theme";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GridProduct } from "../../src/products/grid";
 import { GridFeed } from "../../src/products/grid/feed";
@@ -132,6 +134,18 @@ describe("public site with sessions and streams", () => {
     for (const f of ["Point-in-time history", "Every revision of a forecast period", "A live push stream of new versions", "Reads from memory with prepaid sessions"]) expect(offer).toContain(f);
     expect(html).toContain("<b>Point-in-time</b>");
     expect(html).toContain("<b>In memory</b>");
+  });
+
+  it("each segment card says who buys it, as buyer types inside its own card", () => {
+    const offer = section("offer");
+    const cards = offer.split("<article").slice(1);
+    for (const [title, lines] of [["Maritime intelligence", BUYERS.maritime], ["Intelligence for AI trading platforms", BUYERS.trading]] as const) {
+      const card = cards.find((c) => c.includes(`<h3>${title}</h3>`))!;
+      expect(card, title).toContain('<span class="who-h">Who buys it</span>');
+      for (const l of lines) expect(card, title).toContain(`<li>${esc(l)}</li>`);
+    }
+    // The payment and agent explainer cards are not segments.
+    expect(cards.filter((c) => c.includes("Who buys it"))).toHaveLength(2);
   });
 
   it("the backtest example asks for yesterday as known at its start, never a fixed date before history began", () => {

@@ -413,7 +413,7 @@ export function renderDemoPage(d: AppDeps, viewer?: Parameters<typeof pageShell>
 <header class="page-head">
   <span class="overline">Live demo · Beckhoff TwinCAT 3</span>
   <h1>Run the load when the grid is cleanest</h1>
-  <p class="lede">A site has a flexible job: run the chiller for 2 hours, any time in the next 12. The grid is dirtier at some hours (more gas) and cleaner at others (more wind). A Beckhoff controller buys the carbon forecast from our API for about 5p, picks the cleanest hours and switches the chiller itself. This page did that just now, with live data. Press play to watch tonight's run.</p>
+  <p class="lede">A site has a flexible job: run the chiller for 2 hours, any time in the next 12. The grid is dirtier at some hours (more gas) and cleaner at others (more wind). A Beckhoff controller buys the carbon forecast from our API, picks the cleanest hours and switches the chiller itself. This page did that just now, with live data. Press play to watch tonight's run.</p>
 </header>
 <section class="card" aria-labelledby="job-h">
   <h3 id="job-h">The job</h3>

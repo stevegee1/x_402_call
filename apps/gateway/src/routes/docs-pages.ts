@@ -127,7 +127,7 @@ function shell(d: AppDeps, o: ShellOptions): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(o.title)} · AIRivet</title>
+<title>${esc(o.title)} · AIRivets</title>
 <meta name="description" content="${esc(o.description)}">
 ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-color" content="#0b57d0">
 <link rel="icon" href="${esc(FAVICON)}">
@@ -137,7 +137,7 @@ ${mainnet ? "" : '<meta name="robots" content="noindex">\n'}<meta name="theme-co
 <a class="skip" href="#main">Skip to content</a>
 ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use ${esc(network)} test USDC, so no real money moves.</div>`}
 <header class="appbar"><div class="wrap">
-  <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
+  <a class="brand" href="/">${BRAND_MARK}<span>AIRivets</span></a>
   <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${headerActs(d, o.viewer, '<a class="btn filled" href="/#how-to-use">Get started</a>')}</div>
   ${mobileNav(links, menuExtras(d, o.viewer))}

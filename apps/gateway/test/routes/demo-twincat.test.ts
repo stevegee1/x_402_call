@@ -45,7 +45,7 @@ describe("TwinCAT live demo", () => {
   afterEach(() => vi.useRealTimers());
 
   async function houseKey(netGbp: number) {
-    const signup = await (await env.fetch(`${BASE_URL}/v1/credits/accounts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ company: "AIRivet demo", email: "demo@b.test", country: "GB" }) })).json();
+    const signup = await (await env.fetch(`${BASE_URL}/v1/credits/accounts`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ company: "AIRivets demo", email: "demo@b.test", country: "GB" }) })).json();
     if (netGbp > 0) await env.fetch(`${BASE_URL}/admin/credits/${signup.account_id}/topup`, { method: "POST", headers: { authorization: `Bearer ${ADMIN_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ net_gbp: netGbp, reference: "t" }) });
     return signup.api_key as string;
   }
@@ -290,6 +290,10 @@ describe("TwinCAT live demo", () => {
     expect(at('<details class="card eng">')).toBeLessThan(at('id="calls"'));
     expect(html).toContain('<button class="btn tonal" id="play" type="button">Play tonight</button>');
     expect(html).toContain('<input id="power" type="number"');
+    // The sales copy names no price: the lede says what the controller does, not what it costs.
+    const lede = /<p class="lede">(.*?)<\/p>/s.exec(html)![1]!;
+    expect(lede).toContain("buys the carbon forecast from our API, picks the cleanest hours");
+    expect(lede).not.toMatch(/\d\s*p\b|GBP|£/);
   });
 });
 

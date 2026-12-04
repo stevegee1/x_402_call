@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { zeroAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { TierResolver } from "../../src/identity/tiers";
-import { wantsHtml } from "../../src/routes/site";
+import { BUYERS, wantsHtml } from "../../src/routes/site";
+import { esc } from "../../src/routes/site-theme";
 import { BASE_URL, createTestEnv } from "../helpers";
 import { AcmeProduct } from "./fake-product";
 
@@ -32,8 +33,8 @@ describe("public site", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(html).toMatch(/^<!doctype html>/);
-    expect(html).toMatch(/<a class="brand" href="\/">[\s\S]*?<span>AIRivet<\/span><\/a>/);
-    expect(html).toContain("<title>AIRivet:");
+    expect(html).toMatch(/<a class="brand" href="\/">[\s\S]*?<span>AIRivets<\/span><\/a>/);
+    expect(html).toContain("<title>AIRivets:");
     expect(html).not.toContain("x402 data gateway");
     const clients: Record<string, string>[] = [{}, { accept: "*/*" }, { accept: "application/json" }];
     for (const headers of clients) {
@@ -65,7 +66,7 @@ describe("public site", () => {
 
   it("the home page closes the phone menu after a same-page jump, and its script still parses", async () => {
     const { html } = await page();
-    const js = /<script>([\s\S]*?)<\/script>/.exec(html)![1];
+    const js = /<script>([\s\S]*?)<\/script>/.exec(html)![1]!;
     expect(js).toContain('document.querySelector(".nav-mob")');
     expect(() => new Function(js)).not.toThrow();
   });
@@ -98,6 +99,18 @@ describe("public site", () => {
     acme.fresh = false;
     const stale = await (await env.fetch(`${BASE_URL}/`, { headers: { accept: BROWSER } })).text();
     expect(stale.slice(stale.indexOf(">Acme Telemetry<"))).toContain("Data delayed");
+  });
+
+  it("says who buys each segment it sells, and names no company", async () => {
+    const { html } = await page();
+    const cards = html.split("<article").slice(1);
+    const maritime = cards.find((c) => c.includes("<h3>Maritime intelligence</h3>"))!;
+    for (const l of BUYERS.maritime) expect(maritime).toContain(`<li>${esc(l)}</li>`);
+    // Acme is not a segment we wrote buyers for, and the explainer cards are not segments.
+    expect(cards.filter((c) => c.includes("Who buys it"))).toHaveLength(1);
+    // Buyer types, not endorsements: no line may name a company (only "Beckhoff", the platform, and UK places).
+    const allowed = new Set(["A", "An", "AI", "Beckhoff", "Slough"]);
+    for (const l of Object.values(BUYERS).flat()) for (const w of l.match(/\b[A-Z][\w'-]*/g) ?? []) expect(allowed, `${w} in "${l}"`).toContain(w.replace(/'s$/, ""));
   });
 
   it("names only the kinds of data this server sells, in the hero and the meta description", async () => {

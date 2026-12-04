@@ -1,4 +1,6 @@
 import { EnvCache, EnvHistory, floodSeries, type ChangeRow } from "@mx/env";
+import { BUYERS } from "../../../src/routes/site";
+import { esc } from "../../../src/routes/site-theme";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SitesProduct, asOfParam } from "../../../src/products/sites";
 import { SITE_INPUTS, type InputKey, type SiteInputSource } from "../../../src/products/sites/inputs";
@@ -201,6 +203,8 @@ describe("site intelligence", () => {
   it("the home page offers it, and every page carries the EA and OGL licence lines", async () => {
     const home = await (await env.fetch(`${BASE_URL}/`, { headers: { accept: "text/html" } })).text();
     expect(home).toContain("Data-centre site intelligence");
+    const card = home.split("<article").find((c) => c.includes("<h3>Data-centre site intelligence</h3>"))!;
+    for (const l of BUYERS.sites) expect(card).toContain(`<li>${esc(l)}</li>`);
     expect(home).toContain("not for safety-critical use");
     expect(home).toContain("Open Government Licence v3.0");
     const docs = await (await env.fetch(`${BASE_URL}/docs`, { headers: { accept: "text/html" } })).text();

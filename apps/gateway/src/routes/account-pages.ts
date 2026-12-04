@@ -465,7 +465,7 @@ function shell(title: string, body: string, opts: { signedIn: boolean; testnet: 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} · AIRivet</title>
+<title>${esc(title)} · AIRivets</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b57d0">
 <link rel="icon" href="${esc(FAVICON)}">
@@ -475,7 +475,7 @@ function shell(title: string, body: string, opts: { signedIn: boolean; testnet: 
 <a class="skip" href="#main">Skip to content</a>
 ${opts.testnet ? `<div class="banner" role="note">Test environment. Payments use ${esc(opts.testnet)} test USDC; card top-ups use Stripe test mode.</div>` : ""}
 <header class="appbar"><div class="wrap">
-  <a class="brand" href="/">${BRAND_MARK}<span>AIRivet</span></a>
+  <a class="brand" href="/">${BRAND_MARK}<span>AIRivets</span></a>
   <nav aria-label="Main" class="nav-desk">${links}</nav>
   <div class="acts">${acts}</div>
   ${mobileNav(links, opts.signedIn ? '<a href="/account">Account</a>' : '<a href="/signin">Sign in</a>')}

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S npx tsx
 /**
- * AIRivet data MCP server (stdio). Runs on the CUSTOMER side, next to their agent:
+ * AIRivets data MCP server (stdio). Runs on the CUSTOMER side, next to their agent:
  *   - one tool per endpoint the gateway sells, generated from its catalog (maritime, grid, ...)
  *   - buy_session: prepay once with x402, then paid tools read from the session automatically
  *   - pays with the customer's own wallet (x402) and/or their fiat-credit API key
