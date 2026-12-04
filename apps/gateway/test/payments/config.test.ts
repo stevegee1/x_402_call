@@ -130,3 +130,28 @@ describe("site intelligence config", () => {
     expect(loadConfig({ ...base, SITES_ENABLED: "true", DATABASE_URL: "postgres://x" }).SITES_ENABLED).toBe(true);
   });
 });
+
+describe("receipts config", () => {
+  const KEY = "0x" + "1".repeat(64);
+  const ANCHOR = "0x00000000000000000000000000000000000000a1";
+  it("off by default; an empty key (a cleared dashboard variable) is off, not a boot failure", () => {
+    expect(loadConfig(base).RECEIPT_SIGNER_KEY).toBeUndefined();
+    expect(loadConfig({ ...base, RECEIPT_SIGNER_KEY: "", RECEIPT_ANCHOR_ADDRESS: "" }).RECEIPT_SIGNER_KEY).toBeUndefined();
+  });
+  it("the key must be a 32-byte hex private key", () => {
+    expect(() => loadConfig({ ...base, RECEIPT_SIGNER_KEY: "0x1234" })).toThrow(/RECEIPT_SIGNER_KEY/);
+    expect(loadConfig({ ...base, RECEIPT_SIGNER_KEY: KEY }).RECEIPT_ANCHOR_INTERVAL_MINUTES).toBe(60);
+  });
+  it("anchoring needs the signer (the contract's publisher) and an RPC", () => {
+    expect(() => loadConfig({ ...base, RECEIPT_ANCHOR_ADDRESS: ANCHOR, BASE_RPC_URL: "https://sepolia.base.org" })).toThrow(/RECEIPT_SIGNER_KEY/);
+    expect(() => loadConfig({ ...base, RECEIPT_SIGNER_KEY: KEY, RECEIPT_ANCHOR_ADDRESS: ANCHOR })).toThrow(/BASE_RPC_URL/);
+    expect(() => loadConfig({ ...base, RECEIPT_SIGNER_KEY: KEY, RECEIPT_ANCHOR_ADDRESS: ANCHOR, BASE_RPC_URL: "https://sepolia.base.org" })).not.toThrow();
+  });
+  it("refuses PAY_TO's own key: the revenue wallet must not be a hot key", () => {
+    const pk = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+    expect(() => loadConfig({ ...base, PAY_TO: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", RECEIPT_SIGNER_KEY: pk })).toThrow(/must not be PAY_TO/);
+  });
+  it("the interval is at least 5 minutes", () => {
+    expect(() => loadConfig({ ...base, RECEIPT_SIGNER_KEY: KEY, RECEIPT_ANCHOR_INTERVAL_MINUTES: "1" })).toThrow(/RECEIPT_ANCHOR_INTERVAL_MINUTES/);
+  });
+});

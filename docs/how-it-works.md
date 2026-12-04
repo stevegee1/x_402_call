@@ -12,7 +12,7 @@ Today the app runs only on the Railway staging environment, on the Base Sepolia 
 
 ## The parts of the system
 
-The gateway is the centre of the app: buyers only ever talk to it, and it holds no wallet key. Buyers sign payments themselves, and a facilitator submits them to the chain.
+The gateway is the centre of the app: buyers only ever talk to it, and it holds no key that can move money. (With receipts on, it holds a signing key that signs receipts and pays a few cents of gas a day to anchor them; see [receipts.md](receipts.md).) Buyers sign payments themselves, and a facilitator submits them to the chain.
 
 ```text
  Buyer agent          Business customer       Browser

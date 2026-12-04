@@ -288,11 +288,28 @@ ${responsesList(spec, e)}
 </article>`;
 }
 
+function receiptsSection(d: AppDeps): string {
+  const rc = d.receipts!;
+  const anchored = rc.anchorContract
+    ? `Every ${d.cfg.RECEIPT_ANCHOR_INTERVAL_MINUTES} minutes the new receipts are put in a Merkle tree and its root is written to the ReceiptAnchor contract on Base (<code>${esc(rc.anchorContract)}</code>). Once anchored, <code>GET /v1/receipts/{id}</code> returns the proof and the transaction, and <code>ReceiptAnchor.verify(root, digest, proof)</code> returns <code>true</code>.`
+    : "This server signs receipts but does not anchor them on chain.";
+  return `<section id="receipts" aria-labelledby="receipts-h">
+  <h2 id="receipts-h">Receipts</h2>
+  <p>Every paid <code>200</code>, on every rail (push streams aside), carries a receipt: what you bought (path and query), a SHA-256 of the exact bytes you received, who paid, how much, and when. It is EIP-712 typed data signed by <code>${esc(rc.issuer.signer)}</code>${d.sellerIdentity && rc.agentWallet.status === "match" ? `, the wallet of our ERC-8004 agent #${esc(d.sellerIdentity.agentId)} (check it with the Identity Registry's <code>getAgentWallet</code>)` : ""}. You can verify it offline, without asking us. An x402 payment served before it settled gets a receipt marked <code>pending</code>, anchored only once the payment settles.</p>
+  <div class="scroll"><table class="kv"><thead><tr><th>Header</th><th>Contents</th></tr></thead><tbody>
+  <tr><td><code>X-Receipt</code></td><td>base64url JSON: <code>{"v":1,"receipt":{…},"signature":"0x…","signer":"0x…","chainId":…}</code></td></tr>
+  <tr><td><code>X-Receipt-Id</code></td><td>The receipt id. <code>GET /v1/receipts/{id}</code> (free) returns the receipt, the EIP-712 types and its anchor status</td></tr>
+  </tbody></table></div>
+  <p>${anchored}</p>
+  <p>A receipt proves which data was bought and when. It does not by itself prove the CO2 of the work you ran on it; for Scope 2 reporting, pair it with your metered energy.</p>
+</section>`;
+}
+
 export function renderDocsPage(d: AppDeps, spec: OpenApiLike, viewer?: Viewer | null): string {
   const base = d.cfg.PUBLIC_BASE_URL;
   const views = catalogView(d);
   const links = `<ul>
-<li><a href="#overview">Overview</a></li><li><a href="#pay">Paying for calls</a></li><li><a href="#responses">Responses and errors</a></li>
+<li><a href="#overview">Overview</a></li><li><a href="#pay">Paying for calls</a></li><li><a href="#responses">Responses and errors</a></li>${d.receipts ? '<li><a href="#receipts">Receipts</a></li>' : ""}
 ${views.map((v) => `<li><a class="grp" href="#ref-${esc(v.id)}">${esc(v.name)}</a><ul class="sub">${v.endpoints.map((e) => `<li><a href="#${esc(e.id)}">${esc(e.path.replace(`/v1/${v.id}`, "") || "/")}</a></li>`).join("")}</ul></li>`).join("\n")}
 </ul>`;
   // Desktop: an always-open sticky list. Phones: the same links in a collapsed menu (no script).
@@ -329,6 +346,7 @@ ${views.map((v) => `<li><a class="grp" href="#ref-${esc(v.id)}">${esc(v.name)}</
   </tbody></table></div>
   <p>Paid but no data? If your x402 payment settled but the data didn't reach you (the settlement was still pending, or your connection dropped), the response carries <code>X-Payment-Owed: true</code> or <code>settlement_pending</code>. Resend the same <code>PAYMENT-SIGNATURE</code> to get the data, once, with no second charge. <code>GET /v1/payments/{id}</code> shows <code>data_owed</code>. A call that fails on our side before your payment settles is never charged.</p>
 </section>
+${d.receipts ? receiptsSection(d) : ""}
 ${views
   .map(
     (v) => `<section id="ref-${esc(v.id)}" aria-labelledby="ref-${esc(v.id)}-h">

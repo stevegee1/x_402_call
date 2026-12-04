@@ -21,7 +21,8 @@ import { FeedError, fetchPlanInputs, REGIONS, REQUEST_TIMEOUT_MS, type FeedResul
 import { MAX_SLOTS, planWindow, REASON_CODE, type Plan, type Reason } from "@mx/twincat-demo/plan";
 import { cycle, IDLE_POLL, LoadScheduler, type Feed, type FeedPoll, type State } from "@mx/twincat-demo/scheduler";
 import { SLOT_SECONDS, slotStart, unixToIso } from "@mx/twincat-demo/time";
-import { CREDITS_BALANCE_HEADER, CREDITS_CHARGED_HEADER } from "../payments/billing";
+import { CREDITS_BALANCE_HEADER, CREDITS_CHARGED_HEADER, RECEIPT_HEADER } from "../payments/billing";
+import { decodeReceiptHeader } from "../receipts/receipt";
 
 /** Half-hours bought per refresh: 24 h, the longest deadline the page offers. */
 export const HORIZON_SLOTS = 48;
@@ -43,6 +44,8 @@ export interface Purchase {
   balanceGbp: number | null;
   requestId: string | null;
   atUnix: number;
+  /** The signed receipt that came back with the call (docs/receipts.md); null if refused or receipts are off. */
+  receipt: { id: string; signer: string; responseHash: string; issuedAt: number } | null;
 }
 
 interface Bought {
@@ -73,6 +76,16 @@ export interface Job {
   runSlots: number;
   deadlineSlots: number;
   priceCapGbpMwh: number;
+}
+
+function receiptOf(h: string | null): Purchase["receipt"] {
+  if (!h) return null;
+  try {
+    const r = decodeReceiptHeader(h);
+    return { id: r.receipt.id, signer: r.signer, responseHash: r.receipt.responseHash, issuedAt: Number(r.receipt.issuedAt) };
+  } catch {
+    return null;
+  }
 }
 
 /** Bought data shifted to the slot containing `nowUnix` (a cached refresh ages into later slots). */
@@ -212,6 +225,7 @@ export class TwincatDemo {
         balanceGbp: micros(CREDITS_BALANCE_HEADER),
         requestId: res.headers.get("x-request-id"),
         atUnix: Math.floor(this.nowMs() / 1000),
+        receipt: receiptOf(res.headers.get(RECEIPT_HEADER)),
       };
       // A call that answers after its refresh gave up (timed out) still cost money: book it now.
       if (finished) {

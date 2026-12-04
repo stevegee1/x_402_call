@@ -3,7 +3,7 @@ import { z } from "zod";
 import { REGIONS } from "@mx/twincat-demo/feed";
 import { isMainnet } from "../config";
 import type { AppDeps, AppEnv } from "../context";
-import { DEMO_DEFAULTS, DemoUnavailable, TwincatDemo, type Region } from "../demo/twincat";
+import { DEMO_DEFAULTS, DemoUnavailable, TwincatDemo, type Purchase, type Region } from "../demo/twincat";
 import { viewerOf } from "../customers/web-session";
 import { DOCS_HEADERS, pageCsp, pageShell } from "./docs-pages";
 import { clientIp, WindowLimiter } from "./limits";
@@ -52,7 +52,7 @@ export function demoRoutes(d: AppDeps, gatewayFetch: (req: Request) => Response 
     if (!q.success) return c.json({ error: "bad_request", message: q.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }, 400);
     try {
       const view = await demo.view({ region: q.data.region as Region, runSlots: q.data.run_hours * 2, deadlineSlots: q.data.deadline_hours * 2, priceCapGbpMwh: q.data.price_cap });
-      return c.json(view);
+      return c.json({ ...view, receipts: await receiptsView(d, view.purchase.calls) });
     } catch (e) {
       if (e instanceof DemoUnavailable) {
         d.metrics.inc("demo_twincat_unavailable_total", { code: e.code });
@@ -63,6 +63,39 @@ export function demoRoutes(d: AppDeps, gatewayFetch: (req: Request) => Response 
   });
 
   return r;
+}
+
+/**
+ * The receipts behind the plan, with where each one stands on chain: what the page shows after
+ * every query. Status comes from the receipt store, so a receipt bought earlier shows its anchor
+ * once the hourly batch lands.
+ */
+export async function receiptsView(d: AppDeps, calls: Purchase[]) {
+  const rc = d.receipts;
+  if (!rc) return { enabled: false as const };
+  const explorer = isMainnet(d.cfg) ? "https://basescan.org" : "https://sepolia.basescan.org";
+  const out = [];
+  for (const call of calls) {
+    if (!call.receipt) continue;
+    const rec = await rc.issuer.get(call.receipt.id).catch(() => null);
+    const b = rec?.batch ?? null;
+    out.push({
+      path: call.path,
+      id: call.receipt.id,
+      responseHash: call.receipt.responseHash,
+      status: !rc.anchorContract ? "signed" : !b ? "queued" : b.status === "anchored" ? "anchored" : "submitted",
+      anchoredAt: b?.anchoredAt?.toISOString() ?? null,
+      txUrl: b?.txHash ? `${explorer}/tx/${b.txHash}` : null,
+    });
+  }
+  return {
+    enabled: true as const,
+    signer: rc.issuer.signer,
+    sellerAgentId: d.sellerIdentity?.agentId ?? null,
+    signerIsAgentWallet: rc.agentWallet.status === "match",
+    intervalMinutes: d.cfg.RECEIPT_ANCHOR_INTERVAL_MINUTES,
+    calls: out,
+  };
 }
 
 const DEMO_CSS = `
@@ -114,9 +147,16 @@ details.eng[open]>summary{margin-bottom:16px}
 .st.run{background:var(--tertiary-container);color:var(--on-tertiary-container)}.st.fetch{background:var(--primary-container);color:var(--on-primary-container)}
 .calls td code{white-space:normal;overflow-wrap:anywhere;font-size:13px}
 .foot{font-size:14px;color:var(--on-surface-v);margin:12px 0 0}
+.receipt .rc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.receipt .rc-head h3{margin:0}
+.rc-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.rc-list li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--outline-v);font-size:14px}
+.rc-list span{display:block;font-size:12px;color:var(--on-surface-v)}
+.rc-list code{font-size:13px;overflow-wrap:anywhere}
 #status:empty{display:none}
 .wait{opacity:.5;transition:opacity .2s}
 @media (max-width:1100px){.controls{grid-template-columns:repeat(3,minmax(0,1fr))}.controls .btn{grid-column:1/-1}}
+@media (max-width:720px){.rc-list li{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:960px){.play-grid,.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.play-grid .machine,.play-grid .pstat:last-child{grid-column:1/-1}.split{grid-template-columns:minmax(0,1fr)}.verdict .big{font-size:26px}}
 @media (max-width:520px){.chart{width:760px;max-width:none}.controls,.facts{grid-template-columns:minmax(0,1fr)}.verdict{padding:20px}.verdict .big{font-size:22px}.pstat b{font-size:22px}}
 `;
@@ -341,6 +381,7 @@ function render(v, q) {
     return tr;
   }));
   $("budget").textContent = "Demo spend today on this server: " + gbp(v.budget.spentTodayGbp) + " of " + gbp(v.budget.dailyGbp) + ". Forecast bought at " + hhmm(v.purchase.boughtAt) + " UTC; reused for 10 minutes per region, so changing the job replans for free.";
+  renderReceipts(v.receipts);
   $("result").hidden = false;
 
   if (P) { P.playing = false; cancelAnimationFrame(P.raf); }
@@ -351,6 +392,35 @@ function render(v, q) {
   // First plan: play when the panel scrolls into view. A changed job: play again at once.
   if (wasSeen) { P.auto = true; if (!reduced) play(); }
   else if (watcher) { watcher.unobserve($("replay")); watcher.observe($("replay")); }
+}
+const RC_STATUS = {
+  anchored: ["Anchored on Base", "ok"],
+  submitted: ["Anchor sent to Base", "info"],
+  queued: ["Signed, joins the next anchor", "info"],
+  signed: ["Signed", "info"],
+};
+const short = (h) => h.slice(0, 10) + "…" + h.slice(-6);
+function renderReceipts(r) {
+  const card = $("receipt-card");
+  card.hidden = !r || !r.enabled || r.calls.length === 0;
+  if (card.hidden) return;
+  const worst = r.calls.every((x) => x.status === "anchored") ? "anchored" : r.calls.some((x) => x.status === "submitted") ? "submitted" : r.calls[0].status;
+  const s = RC_STATUS[worst];
+  $("rc-status").textContent = s[0];
+  $("rc-status").className = "chip " + s[1];
+  $("rc-who").textContent = (r.sellerAgentId && r.signerIsAgentWallet ? "Signed by our ERC-8004 agent #" + r.sellerAgentId + " (its registered wallet, " + short(r.signer) + ")" : "Signed by our receipt key (" + short(r.signer) + ")")
+    + (worst === "anchored" ? ", and anchored on Base, so anyone can check it later without asking us." : ". Every " + r.intervalMinutes + " minutes the receipts are anchored on Base, so anyone can check them later without asking us.");
+  $("rc-list").replaceChildren(...r.calls.map((x) => {
+    const li = el("li");
+    const a = el("div"); a.append(el("span", {}, "Receipt for GET " + x.path.split("?")[0]));
+    const link = el("a", { href: "/v1/receipts/" + x.id }); link.appendChild(el("code", {}, x.id)); a.appendChild(link);
+    const b = el("div"); b.append(el("span", {}, "Fingerprint of the data (SHA-256)"), el("code", {}, short(x.responseHash)));
+    const c = el("div"); c.append(el("span", {}, "On chain"));
+    if (x.txUrl) { const t = el("a", { href: x.txUrl, rel: "noopener" }, RC_STATUS[x.status][0] + (x.anchoredAt ? " " + hhmm(x.anchoredAt) + " UTC" : "")); c.appendChild(t); }
+    else c.appendChild(el("b", {}, RC_STATUS[x.status][0]));
+    li.append(a, b, c);
+    return li;
+  }));
 }
 let seq = 0;
 async function run() {
@@ -430,6 +500,12 @@ export function renderDemoPage(d: AppDeps, viewer?: Parameters<typeof pageShell>
 <p class="alert error" id="status" role="alert"></p>
 <div id="result" hidden>
   <div class="verdict" id="verdict" aria-live="polite"><p class="big" id="v-big"></p><p class="sub" id="v-sub"></p></div>
+  <section class="card receipt" id="receipt-card" aria-labelledby="rc-h" hidden>
+    <div class="rc-head"><h3 id="rc-h">Receipt for this purchase</h3><span class="chip" id="rc-status"></span></div>
+    <p class="why" id="rc-who"></p>
+    <ul class="rc-list" id="rc-list"></ul>
+    <p class="foot">Each paid call returns a signed receipt (the <code>X-Receipt</code> header): what was bought, a fingerprint of the exact data, who paid and when. It is part of the evidence trail for Scope 2 reporting: which grid data drove each decision, provably unchanged.</p>
+  </section>
   <section class="card" id="replay" aria-labelledby="play-h">
     <div class="play-head"><h3 id="play-h">Tonight, replayed</h3><button class="btn tonal" id="play" type="button">Play tonight</button></div>
     <div class="play-grid">

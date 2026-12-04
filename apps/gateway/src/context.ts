@@ -15,6 +15,7 @@ import type { RequirementsCache } from "./payments/x402";
 import type { Catalog } from "./platform/catalog";
 import type { Resolution } from "./platform/product";
 import type { CreditAccount, Store } from "./store/types";
+import type { Charge, ReceiptIssuer } from "./receipts/issuer";
 
 export interface AppDeps {
   cfg: Config;
@@ -42,7 +43,20 @@ export interface AppDeps {
   fx: FxService;
   /** x402 sessions; undefined when SESSIONS_ENABLED=false. */
   sessions?: SessionManager;
+  /** Purchase receipts; undefined when RECEIPT_SIGNER_KEY is not set. */
+  receipts?: Receipts;
   startedAt: number;
+}
+
+export interface Receipts {
+  issuer: ReceiptIssuer;
+  /** ReceiptAnchor on X402_NETWORK; undefined when receipts are not anchored. */
+  anchorContract?: `0x${string}`;
+  /**
+   * Whether the signer is SELLER_AGENT_ID's wallet on the ERC-8004 Identity Registry: checked once at
+   * boot (and never blocks it). "unchecked" when there is no agent id or no RPC.
+   */
+  agentWallet: { status: "match" | "mismatch" | "unchecked" | "error"; wallet?: string };
 }
 
 export type AppEnv = {
@@ -53,5 +67,7 @@ export type AppEnv = {
     account: CreditAccount;
     /** Set by billing for x402 payments, before the handler runs. */
     payment: { id: string; payer: string };
+    /** Set by billing once a credits or session charge stands (the handler succeeded). */
+    charge: Charge;
   };
 };

@@ -11,6 +11,7 @@ import type { PaymentRow } from "../store/types";
 import { usdToUsdcAtomic } from "@mx/shared";
 import { AGENT_ID_HEADER, type TierDecision } from "../identity/tiers";
 import { FacilitatorUnavailableError } from "./facilitator";
+import { encodeReceiptHeader } from "../receipts/receipt";
 import { EXPIRY_GRACE_MS, type SettleOutcome } from "./settlement";
 
 /** Async mode: give the request path this long to serve or cancel before the worker may settle. */
@@ -80,13 +81,52 @@ export function paid(product: Product, resource: PricedResource, d: AppDeps, pre
     if (rail && !accepts(resource, rail)) {
       return c.json({ error: "rail_not_accepted", detail: `${resource.id} cannot be paid with ${rail}; you have not been charged`, accepted: resource.rails }, 400);
     }
-    if (rail === "session") return chargeSession(c, next, resource, auth!.slice(8).trim(), d);
-    if (rail === "credits") return chargeCredits(c, next, resource, auth!.slice(7), d);
-    if (rail === "x402") return chargeX402(c, next, resource, sig!, d);
+    if (rail) {
+      const refused =
+        rail === "session"
+          ? await chargeSession(c, next, resource, auth!.slice(8).trim(), d)
+          : rail === "credits"
+            ? await chargeCredits(c, next, resource, auth!.slice(7), d)
+            : await chargeX402(c, next, resource, sig!, d);
+      if (refused) return refused;
+      await attachReceipt(c, d);
+      return;
+    }
 
     if (c.req.header("x-payment")) return paymentRequired(c, resource, d, "x402_v1_not_supported: use PAYMENT-SIGNATURE (x402 v2)");
     return paymentRequired(c, resource, d);
   };
+}
+
+export const RECEIPT_HEADER = "X-Receipt";
+export const RECEIPT_ID_HEADER = "X-Receipt-Id";
+const MAX_RECEIPT_HEADER = 8_192;
+
+/**
+ * Signs a receipt for a paid response that is going out (docs/receipts.md). Each rail sets
+ * `charge` only where its charge stands and the data is in this response: credits after the debit
+ * stands, sessions after the spend stands, x402 sync once settled and delivered (an owed payment
+ * whose client is gone gets its receipt on the resend), x402 async once armed, as "pending". A
+ * receipt never fails a paid response: errors are logged and counted, and the data goes out.
+ */
+async function attachReceipt(c: Context<AppEnv>, d: AppDeps) {
+  const r = d.receipts;
+  const charge = c.get("charge");
+  // Every rail sets `charge` only where its charge stands and the data is in this response.
+  if (!r || !charge || c.res.status >= 400) return;
+  try {
+    const body = await c.res.clone().arrayBuffer();
+    const url = new URL(c.req.url);
+    const signed = await r.issuer.issue(url.pathname + url.search, body, charge);
+    const header = encodeReceiptHeader(signed, r.issuer.opts.chainId);
+    // A huge query string would make the header too big for some clients (16 KB limit in undici):
+    // then only the id goes out, and the full receipt is at /v1/receipts/{id}.
+    if (header.length <= MAX_RECEIPT_HEADER) c.res.headers.set(RECEIPT_HEADER, header);
+    c.res.headers.set(RECEIPT_ID_HEADER, signed.message.id);
+  } catch (e) {
+    d.metrics.inc("receipts_skipped_total", { reason: "error" });
+    d.log.error({ err: e, path: c.req.path }, "receipt not issued; the paid response goes out without one");
+  }
 }
 
 /**
@@ -183,6 +223,7 @@ async function chargeCredits(c: Context<AppEnv>, next: () => Promise<void>, reso
     c.res.headers.set(CREDITS_CHARGED_HEADER, "0");
     return;
   }
+  c.set("charge", { rail: "credits", payer: account.id, paymentRef: ref, amount: BigInt(resource.pricing.creditsGbpMicros), unit: "GBP_MICROS", paymentStatus: "paid" });
   d.metrics.inc("paid_requests_total", { rail: "credits", resource: resource.id });
   d.metrics.inc("credits_revenue_gbp_micros_total", { resource: resource.id }, resource.pricing.creditsGbpMicros);
   c.res.headers.set(CREDITS_CHARGED_HEADER, String(resource.pricing.creditsGbpMicros));
@@ -333,6 +374,7 @@ async function chargeX402(c: Context<AppEnv>, next: () => Promise<void>, resourc
     c.res.headers.set("X-Payment-Id", id);
     c.res.headers.set("X-Settlement", "settled");
     if (!delivered) c.res.headers.set(PAYMENT_OWED_HEADER, "true");
+    else c.set("charge", { rail: "x402", payer, paymentRef: id, amount, unit: "USDC_ATOMIC", paymentStatus: "paid" });
   } else {
     // Async (I15): served before settlement, but charged only for a response that goes out. The
     // payment stays unarmed while the handler runs, so however long it takes the worker can't
@@ -379,6 +421,7 @@ async function chargeX402(c: Context<AppEnv>, next: () => Promise<void>, resourc
     }
     c.res.headers.set("X-Payment-Id", id);
     c.res.headers.set("X-Settlement", "pending");
+    c.set("charge", { rail: "x402", payer, paymentRef: id, amount, unit: "USDC_ATOMIC", paymentStatus: "pending" });
   }
   c.res.headers.set("X-Agent-Tier", tier.tier);
   d.metrics.inc("paid_requests_total", { rail: "x402", resource: resource.id, mode: sync ? "sync" : "async", tier: tier.tier });
@@ -512,6 +555,7 @@ async function deliver(c: Context<AppEnv>, next: () => Promise<void>, row: Payme
   c.res.headers.set("X-Payment-Id", row.id);
   c.res.headers.set("X-Settlement", "settled");
   if (result.kind !== "delivered") c.res.headers.set(PAYMENT_OWED_HEADER, "true");
+  else c.set("charge", { rail: "x402", payer: row.payer, paymentRef: row.id, amount: row.amountAtomic, unit: "USDC_ATOMIC", paymentStatus: "paid" });
   return result;
 }
 
@@ -563,6 +607,8 @@ async function chargeSession(c: Context<AppEnv>, next: () => Promise<void>, reso
     c.res.headers.set(SESSION_CHARGED_HEADER, "0");
     return;
   }
+  // A session is identified by the x402 payment that bought it (its payer is on that payment).
+  c.set("charge", { rail: "session", payer: r.ticket.sessionId, paymentRef: r.ticket.sessionId, amount: price, unit: "USDC_ATOMIC", paymentStatus: "paid" });
   d.metrics.inc("paid_requests_total", { rail: "session", resource: resource.id });
   c.res.headers.set(SESSION_CHARGED_HEADER, price.toString());
   c.res.headers.set(SESSION_REMAINING_HEADER, r.remainingAtomic.toString());

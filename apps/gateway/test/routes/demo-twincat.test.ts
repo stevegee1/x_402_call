@@ -12,7 +12,11 @@ import type { AppEnv } from "../../src/context";
 import { DemoUnavailable, REFRESH_GBP, shiftTo, simulateController, TwincatDemo } from "../../src/demo/twincat";
 import { TradingProduct } from "../../src/products/trading";
 import { DEMO_JS, demoRoutes, PLAYBACK_CORE } from "../../src/routes/demo";
-import { ADMIN_TOKEN, BASE_URL, createTestEnv, PAY_TO, type TestEnv } from "../helpers";
+import { ADMIN_TOKEN, BASE_URL, createTestEnv, PAY_TO, RECEIPT_TEST_KEY, type TestEnv } from "../helpers";
+import { privateKeyToAccount } from "viem/accounts";
+import { createLogger } from "../../src/logger";
+import { ReceiptIssuer } from "../../src/receipts/issuer";
+import { MemoryReceiptStore } from "../../src/receipts/store";
 import { CUR, MultiFakeStore, P, storeRows, T0, tradingSources, value } from "../products/trading/fixtures";
 import { TRADING_DATASETS } from "../../src/products/trading/datasets";
 
@@ -83,6 +87,33 @@ describe("TwinCAT live demo", () => {
     expect(body.plan).toMatchObject({ start: 0, runNow: true, reason: "carbon_window", startAt: "2026-11-17T12:10:00Z", endAt: "2026-11-17T14:10:00Z" });
     expect(body.deadline).toBe("2026-11-18T00:10:00Z");
     expect(body.latestStart).toBe("2026-11-17T22:10:00Z");
+  });
+
+  it("after each query, shows the signed receipt for every call it bought, and where it stands on chain", async () => {
+    const key = await houseKey(5);
+    const rstore = new MemoryReceiptStore();
+    const issuer = new ReceiptIssuer(rstore, privateKeyToAccount(RECEIPT_TEST_KEY), { chainId: 84532, sellerAgentId: 42n, flushMs: 1_000, flushAt: 500, maxQueued: 1_000 }, createLogger("silent"), env.deps.metrics);
+    env.deps.receipts = { issuer, anchorContract: "0x00000000000000000000000000000000000000a1", agentWallet: { status: "match" } };
+    env.deps.sellerIdentity = { agentRegistry: "eip155:84532:0x8004A818BFB912233c491871b3d84c89A494BD9e", agentId: "42" };
+    const get = demoApp(key);
+    const { body } = await plan(get);
+    expect(body.purchase.calls.map((c: { receipt: { id: string } | null }) => c.receipt?.id)).toEqual([expect.stringMatching(/^rcpt_/), expect.stringMatching(/^rcpt_/)]);
+    expect(body.receipts).toMatchObject({ enabled: true, signer: issuer.signer, sellerAgentId: "42", signerIsAgentWallet: true, intervalMinutes: 60 });
+    expect(body.receipts.calls.map((c: { status: string; path: string }) => [c.status, c.path.split("?")[0]])).toEqual([
+      ["queued", "/v1/trading/regional_carbon_intensity/london/history"],
+      ["queued", "/v1/trading/system_prices/latest"],
+    ]);
+    // A replan on cached data shows the same receipts (no new purchase, no new receipt).
+    const again = await plan(get, "?run_hours=1");
+    expect(again.body.receipts.calls.map((c: { id: string }) => c.id)).toEqual(body.receipts.calls.map((c: { id: string }) => c.id));
+    await issuer.flush();
+    expect(rstore.rows.size).toBe(2);
+  });
+
+  it("without receipts the plan says so and the page hides the card", async () => {
+    const { body } = await plan(demoApp(await houseKey(5)));
+    expect(body.receipts).toEqual({ enabled: false });
+    expect(body.purchase.calls.every((c: { receipt: unknown }) => c.receipt === null)).toBe(true);
   });
 
   it("an evening dip moves the start onto the dip, and the controller switches the load there", async () => {
@@ -290,6 +321,10 @@ describe("TwinCAT live demo", () => {
     expect(at('<details class="card eng">')).toBeLessThan(at('id="calls"'));
     expect(html).toContain('<button class="btn tonal" id="play" type="button">Play tonight</button>');
     expect(html).toContain('<input id="power" type="number"');
+    // The receipt card sits right under the verdict: it is the first thing after the answer.
+    expect(at('id="verdict"')).toBeLessThan(at('id="receipt-card"'));
+    expect(at('id="receipt-card"')).toBeLessThan(at('id="replay"'));
+    expect(html).toContain('<section class="card receipt" id="receipt-card" aria-labelledby="rc-h" hidden>');
     // The sales copy names no price: the lede says what the controller does, not what it costs.
     const lede = /<p class="lede">(.*?)<\/p>/s.exec(html)![1]!;
     expect(lede).toContain("buys the carbon forecast from our API, picks the cleanest hours");

@@ -25,6 +25,10 @@ import { WorldState } from "../src/products/maritime/snapshot/state";
 import { MemoryStore } from "../src/store/memory";
 import { SessionManager, type SessionOptions } from "../src/sessions/manager";
 import { SessionsProduct } from "../src/sessions/product";
+import { privateKeyToAccount } from "viem/accounts";
+import { ReceiptIssuer } from "../src/receipts/issuer";
+import { chainIdOf } from "../src/receipts/receipt";
+import { MemoryReceiptStore, type ReceiptStore } from "../src/receipts/store";
 
 export const BASE_URL = "http://gw.test";
 export const PAY_TO = "0x1111111111111111111111111111111111111111";
@@ -148,7 +152,12 @@ export interface TestEnvOptions {
   checker?: import("../src/payments/onchain").AuthorizationChecker;
   /** Customer sign-in policy (session lifetime, lockout). */
   customerPolicy?: CustomerPolicy;
+  /** Purchase receipts signed by RECEIPT_TEST_KEY into a MemoryReceiptStore (no timers: tests flush). */
+  receipts?: boolean | { anchorContract?: `0x${string}`; store?: ReceiptStore };
 }
+
+/** Anvil's first dev key: a public test key, never funded on a real chain. */
+export const RECEIPT_TEST_KEY = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80" as const;
 
 export const SESSION_SECRET = "test-session-secret-0123456789abcdef0123";
 
@@ -210,6 +219,19 @@ export async function createTestEnv(overrides: Partial<Record<keyof Config, stri
     sanctions,
     fx: new FixedFx(0.8),
     sessions,
+    receipts: opts.receipts
+      ? {
+          issuer: new ReceiptIssuer(
+            (opts.receipts !== true && opts.receipts.store) || new MemoryReceiptStore(async (id) => (await store.getPayment(id))?.status === "settled"),
+            privateKeyToAccount(RECEIPT_TEST_KEY),
+            { chainId: chainIdOf(cfg.X402_NETWORK), sellerAgentId: BigInt(opts.sellerIdentity?.agentId ?? "0"), flushMs: 1_000, flushAt: 500, maxQueued: 100_000 },
+            log,
+            metrics,
+          ),
+          anchorContract: opts.receipts === true ? undefined : opts.receipts.anchorContract,
+          agentWallet: { status: "unchecked" },
+        }
+      : undefined,
     startedAt: Date.now(),
   };
   const app = createApp(deps);

@@ -1,3 +1,4 @@
+import { privateKeyToAccount } from "viem/accounts";
 import { z } from "zod";
 
 const bool = z.enum(["true", "false"]).transform((v) => v === "true");
@@ -131,6 +132,20 @@ const schema = z
     EXPOSURE_CAP_PER_PAYER_TRUSTED_USD: z.coerce.number().default(5),
     /** Our own ERC-8004 agent id as a seller, advertised in 402 responses and on /. */
     SELLER_AGENT_ID: z.string().regex(/^\d+$/, "must be a decimal agent id").optional(),
+
+    // Purchase receipts (docs/receipts.md). Off unless a signer key is set.
+    /**
+     * Private key that signs every receipt (EIP-712). A dedicated hot key, never PAY_TO's (refused):
+     * register its address as SELLER_AGENT_ID's agent wallet on the ERC-8004 Identity Registry so
+     * buyers can tie receipts to our identity. It also sends the anchor transactions, so with
+     * RECEIPT_ANCHOR_ADDRESS set it needs a little ETH on Base.
+     */
+    RECEIPT_SIGNER_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^0x[0-9a-fA-F]{64}$/, "must be a 0x-prefixed 32-byte private key").optional()),
+    /** ReceiptAnchor contract (contracts/src/ReceiptAnchor.sol) whose publisher is the signer. Unset: receipts are signed and stored, not anchored. */
+    RECEIPT_ANCHOR_ADDRESS: z.preprocess((v) => (v === "" ? undefined : v), address.optional()),
+    RECEIPT_ANCHOR_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
+    /** Receipts per anchored batch (one transaction each); a backlog drains several batches per tick. */
+    RECEIPT_BATCH_MAX: z.coerce.number().int().min(1).max(50_000).default(10_000),
   })
   .superRefine((c, ctx) => {
     // Loosen-only: unknown <= identified <= trusted <= the global cap, which no tier can raise.
@@ -143,6 +158,10 @@ const schema = z
       });
     if (c.ASYNC_DEMOTE_AFTER_FAILURE_DAYS * 24 < c.EXPOSURE_FAILED_HOLD_HOURS)
       ctx.addIssue({ code: "custom", path: ["ASYNC_DEMOTE_AFTER_FAILURE_DAYS"], message: "must be at least EXPOSURE_FAILED_HOLD_HOURS" });
+    if (c.RECEIPT_SIGNER_KEY && /^0x[0-9a-fA-F]{64}$/.test(c.RECEIPT_SIGNER_KEY) && privateKeyToAccount(c.RECEIPT_SIGNER_KEY as `0x${string}`).address.toLowerCase() === c.PAY_TO.toLowerCase())
+      ctx.addIssue({ code: "custom", path: ["RECEIPT_SIGNER_KEY"], message: "must not be PAY_TO's key: the revenue wallet's key would sit hot on every replica" });
+    if (c.RECEIPT_ANCHOR_ADDRESS && !c.RECEIPT_SIGNER_KEY) ctx.addIssue({ code: "custom", path: ["RECEIPT_ANCHOR_ADDRESS"], message: "anchoring needs RECEIPT_SIGNER_KEY (the contract's publisher)" });
+    if (c.RECEIPT_ANCHOR_ADDRESS && !c.BASE_RPC_URL) ctx.addIssue({ code: "custom", path: ["BASE_RPC_URL"], message: "required when RECEIPT_ANCHOR_ADDRESS is set" });
     if (c.ERC8004_ENABLED && !c.BASE_RPC_URL) ctx.addIssue({ code: "custom", path: ["BASE_RPC_URL"], message: "required when ERC8004_ENABLED=true" });
     if (c.FACILITATOR === "url" && !c.FACILITATOR_URL) ctx.addIssue({ code: "custom", path: ["FACILITATOR_URL"], message: "required when FACILITATOR=url" });
     if (c.FACILITATOR === "cdp" && !(c.CDP_API_KEY_ID && c.CDP_API_KEY_SECRET))

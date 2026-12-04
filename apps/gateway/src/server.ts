@@ -45,6 +45,7 @@ import { SessionManager } from "./sessions/manager";
 import { SessionsProduct } from "./sessions/product";
 import { usdToUsdcAtomic } from "@mx/shared";
 import { PgStore } from "./store/pg";
+import { createReceipts } from "./receipts";
 import type { Store } from "./store/types";
 
 const cfg = loadConfig();
@@ -249,6 +250,10 @@ if (cfg.ERC8004_ENABLED) {
 }
 const sellerIdentity = cfg.SELLER_AGENT_ID ? { agentRegistry: agentRegistryId(cfg.X402_NETWORK, registries.identity), agentId: cfg.SELLER_AGENT_ID } : undefined;
 
+// Purchase receipts: signed per paid response, anchored hourly on Base (docs/receipts.md).
+const receipts = createReceipts(cfg, log, metrics, registries.identity, store);
+receipts?.start();
+
 const sanctions = new SanctionsService({
   denylistPath: cfg.SANCTIONS_DENYLIST_PATH,
   chainalysisApiKey: cfg.CHAINALYSIS_API_KEY,
@@ -284,6 +289,7 @@ const deps: AppDeps = {
   sanctions,
   fx: cfg.FX_PROVIDER === "fixed" ? new FixedFx(cfg.FX_FALLBACK_USDC_GBP) : new CoinbaseFx(cfg.FX_FALLBACK_USDC_GBP),
   sessions,
+  receipts: receipts?.receipts,
   startedAt: Date.now(),
 };
 
@@ -305,7 +311,8 @@ const server = serve({ fetch: createApp(deps).fetch, port: cfg.PORT }, (info) =>
 
 async function shutdown(signal: string) {
   log.info({ signal }, "shutting down");
-  server.close();
+  // Requests still in flight may issue receipts: wait for them (bounded) before the last flush.
+  const drained = Promise.race([new Promise<void>((r) => server.close(() => r())), new Promise<void>((r) => setTimeout(r, 10_000))]);
   productWatch.stop();
   engine.stop();
   gridFeed?.stop();
@@ -315,6 +322,8 @@ async function shutdown(signal: string) {
   // Give in-flight settlements a moment; anything unfinished is re-claimed after its lease expires.
   await new Promise((r) => setTimeout(r, 1_000));
   await feed.close();
+  await drained;
+  await receipts?.stop(); // write queued receipts before the database goes
   await store.close();
   await envStore?.close();
   process.exit(0);
