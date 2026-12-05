@@ -41,6 +41,11 @@ describe("receipt signing", () => {
     expect(r.digest).toBe(hashTypedData({ domain: receiptDomain(CHAIN), types: RECEIPT_TYPES, primaryType: "Receipt", message: msg() }));
   });
 
+  it("signs the digest once and still matches signTypedData byte for byte", async () => {
+    const r = await signReceipt(account, msg(), CHAIN);
+    expect(r.signature).toBe(await account.signTypedData({ domain: receiptDomain(CHAIN), types: RECEIPT_TYPES, primaryType: "Receipt", message: msg() }));
+  });
+
   it("every field is covered: changing any one breaks the signature", async () => {
     const r = await signReceipt(account, msg(), CHAIN);
     const changes: Partial<ReceiptMessage>[] = [

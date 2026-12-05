@@ -55,7 +55,7 @@ The gateway checks everything it can before accepting a request, so a bad setup 
 9. **Set up credits.** Card top-ups stay off unless both Stripe keys are present.
 10. **Listen.** Routes mount in a fixed order: public, credits, admin, then products, so a product path can never shadow a platform route.
 
-On `SIGTERM` it stops taking requests and allows 1 second for settlements in flight. Anything unfinished is picked up again when its 60-second lease expires.
+On `SIGTERM` it stops taking requests and waits up to 15 seconds for the ones in flight before stopping anything they use. It then allows 1 second for settlements in flight, writes queued receipts and closes the database, and exits by 25 seconds whatever happens (Railway kills it at 30). Anything unfinished is picked up again when its 60-second lease expires.
 
 ## How a buyer finds the data
 

@@ -1,6 +1,7 @@
 # Purchase receipts
 
-Every paid response the gateway delivers carries a signed receipt. Once an hour the new receipts
+Every paid credits and x402 response the gateway delivers carries a signed receipt (session reads
+too, if switched on: see below). Once an hour the new receipts
 are anchored on Base. Anyone holding a receipt can later prove, without asking us, which data was
 bought, when, by whom, for how much, and that none of it has changed since.
 
@@ -20,7 +21,8 @@ What it is not:
 
 ## What a buyer sees
 
-On every paid `2xx` response, on all three rails (credits, x402, session):
+On every paid `2xx` response on credits and x402. Session reads get one only with
+`RECEIPT_SESSION_READS=true` (see below):
 
 | Header | Contents |
 |---|---|
@@ -37,6 +39,10 @@ receipt is signed with `paymentStatus: "pending"`. It is anchored only after tha
 If the payment fails, the receipt is never anchored, and `GET /v1/receipts/{id}` shows the
 payment's live status under `payment`. Every other receipt says `paid`: the money had moved when
 the data went out.
+
+**Session reads** carry no receipt by default. Signing costs about 1 ms, and session reads are the
+sub-millisecond path. The x402 payment that bought the session gets its receipt like any other x402
+call. Set `RECEIPT_SESSION_READS=true` to sign every read as well.
 
 If the query string is so long that the header would pass 8 KB, only `X-Receipt-Id` is sent. The
 full receipt is at `/v1/receipts/{id}`.
@@ -85,20 +91,28 @@ paid request ──> billing (charge stands, 2xx) ──> sign receipt (~1 ms, l
              batch unbatched receipts (Merkle tree, proofs stored) ──> anchor(root) on Base
 ```
 
-- **Off the request path.** Receipts are signed in-process and written in bulk, so session reads stay
-  at memory speed. A crash loses at most the last second of queued receipts from the *anchor*. The
+- **Off the request path.** Receipts are signed in-process (about 1 ms) and written in bulk: nothing
+  touches the database while the buyer waits. A crash loses at most the last second of queued receipts from the *anchor*. The
   buyer still holds each one, signed, in its header. If the database is down, up to 100k receipts
-  wait in memory. Past that the oldest are dropped from the queue (`receipts_dropped_total`).
+  wait in memory. Past that the oldest are dropped from the queue (`receipts_dropped_total`), never
+  one that is being written at that moment.
 - **Never costs the buyer their data.** If signing fails, the paid response goes out without a
   receipt (`receipts_skipped_total{reason="error"}`).
 - **Merkle tree.** OpenZeppelin `StandardMerkleTree` over the `bytes32` digests: leaf is
   `keccak256(keccak256(digest))` and pairs are hashed sorted. A 10k-receipt batch builds in under 2 s.
-- **Shutdown.** The gateway waits (up to 10 s) for in-flight requests, then writes every queued
-  receipt before closing the database. It does not wait for an anchor tick that is waiting on the
+- **Shutdown.** The gateway stops taking requests and waits (up to 15 s) for the ones in flight
+  before stopping sessions, the feed and settlement, then writes every queued receipt before
+  closing the database. It exits by 25 s whatever happens: if the database is down, receipts still
+  queued then are lost from the anchor (each buyer still holds theirs, signed). It does not wait for an anchor tick that is waiting on the
   chain: the tick is crash-safe and the next process finishes its batch.
 - **Crash-safe anchoring.** The batch (root and every proof) is committed before any transaction is
   sent. The chain decides whether a root is anchored: a pending batch is first checked with
-  `anchoredAt(root)`, so a transaction whose confirmation was lost is never sent twice. A duplicate
+  `anchoredAt(root)`, so a transaction whose confirmation was lost is never sent twice. If the last
+  send is still in the mempool, the tick waits for it (`receipt_anchor_batches_total{result="still_pending"}`)
+  instead of queueing a second send behind it on the next nonce. A send still stuck after two
+  ticks is replaced on the same nonce with fees 30% higher (or the market rate, if higher):
+  `receipt_anchor_batches_total{result="replaced"}`. Whichever send lands, the batch links the
+  transaction that anchored it. A duplicate
   that lands second reverts with `AlreadyAnchored` (a little gas, never a second record).
 - **Cost.** `anchor()` uses about 50k gas: one transaction per batch, up to 10 batches per tick.
   With hourly batches that is 24 transactions a day, fractions of a cent each on Base.
@@ -111,6 +125,7 @@ paid request ──> billing (charge stands, 2xx) ──> sign receipt (~1 ms, l
 | `RECEIPT_ANCHOR_ADDRESS` | unset | ReceiptAnchor deployed with the signer as publisher. Needs `BASE_RPC_URL` |
 | `RECEIPT_ANCHOR_INTERVAL_MINUTES` | 60 | 5 to 1440 |
 | `RECEIPT_BATCH_MAX` | 10000 | Receipts per anchor transaction |
+| `RECEIPT_SESSION_READS` | false | `true`: a receipt on every session read too (about 1 ms each) |
 
 Deploy the contract once per network:
 
@@ -129,7 +144,8 @@ Metrics: `receipts_issued_total{rail}`, `receipts_skipped_total{reason}`,
 `receipts_write_errors_total`, `receipts_dropped_total`, `receipts_unbatched`,
 `receipt_anchor_ticks_total{result}`, `receipt_anchor_batches_total{result}`,
 `receipts_anchored_total`. Alert if `receipts_unbatched` keeps rising across two intervals, or on
-any `receipt_anchor_batches_total{result="reverted"}`.
+any `receipt_anchor_batches_total{result="reverted"}` or `{result="replaced"}` (Base fees spiked
+past the signer's budget; check its ETH balance).
 
 ## Where the code is
 

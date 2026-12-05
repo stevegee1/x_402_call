@@ -4,7 +4,11 @@ import { GridProduct } from "../../../src/products/grid";
 import { GridFeed } from "../../../src/products/grid/feed";
 import { GridHistory } from "../../../src/products/grid/history";
 import { StoreGridSource } from "../../../src/products/grid/store-source";
-import { ADMIN_TOKEN, BASE_URL, createTestEnv, type TestEnv } from "../../helpers";
+import { ADMIN_TOKEN, BASE_URL, createTestEnv, RECEIPT_TEST_KEY, type TestEnv } from "../../helpers";
+import { privateKeyToAccount } from "viem/accounts";
+import { createLogger } from "../../../src/logger";
+import { ReceiptIssuer } from "../../../src/receipts/issuer";
+import { MemoryReceiptStore } from "../../../src/receipts/store";
 import { CUR, T0 } from "./fixtures";
 import { FakeStore, storeRows } from "./store-fixtures";
 import { x402SettlementJournal } from "../../../src/ledger/journal";
@@ -19,6 +23,13 @@ import { newPayment } from "../../store/fixtures";
  * path started doing I/O or something quadratic, which is exactly what this test exists to catch.
  */
 const BUDGET_P99_MS = 5;
+/**
+ * A credits call with a receipt: the 5 ms read plus an EIP-712 signature (about 1 ms of pure-JS
+ * ECDSA) and a SHA-256 of the body, measured at ~2.8 ms p50 / ~6 ms p99 for 50 h of history on a
+ * laptop. In production the same call also pays a Postgres debit, which costs more than the
+ * receipt. Session reads, the memory-speed path, keep BUDGET_P99_MS and carry no receipt.
+ */
+const RECEIPT_BUDGET_P99_MS = 10;
 const N = 400;
 const G = `${BASE_URL}/v1/grid`;
 const iso = (t: number) => new Date(t).toISOString();
@@ -94,4 +105,49 @@ describe("hot-path latency budgets (in-process, credits and session rails)", () 
     expect(await env.store.listPayments({ limit: 5 })).toHaveLength(1); // only the session purchase
     expect(r.p99).toBeLessThan(BUDGET_P99_MS);
   });
+
+  // Receipts (docs/receipts.md). Session reads, the memory-speed path, carry none by default
+  // (RECEIPT_SESSION_READS): turning receipts on must not move their budget at all. Credits calls
+  // are signed inline; in production they also pay a Postgres debit, so their receipt cost is
+  // measured here against the same budget, in process.
+  async function withReceipts<T>(f: (issuer: ReceiptIssuer, inserts: { mock: { calls: unknown[] } }) => Promise<T>) {
+    const rstore = new MemoryReceiptStore();
+    const inserts = vi.spyOn(rstore, "insert");
+    const issuer = new ReceiptIssuer(rstore, privateKeyToAccount(RECEIPT_TEST_KEY), { chainId: 84532, sellerAgentId: 0n, flushMs: 1_000, flushAt: 100_000, maxQueued: 100_000 }, createLogger("silent"), env.deps.metrics);
+    env.deps.receipts = { issuer, agentWallet: { status: "unchecked" } };
+    try {
+      return await f(issuer, inserts);
+    } finally {
+      env.deps.receipts = undefined;
+    }
+  }
+
+  it.each([
+    ["session, receipts on: intensity now", "/england/intensity"],
+    ["session, receipts on: history as of 90 min ago, 50 h", `/england/history?from=${iso(CUR - 2 * 3_600_000)}&to=${iso(CUR + 48 * 3_600_000)}&as_of=${iso(T0 - 90 * 60_000)}`],
+  ])(`%s: p99 under ${BUDGET_P99_MS} ms, no per-read signature`, async (name, path) =>
+    withReceipts(async (issuer) => {
+      const rounds = [await measure(path, "session"), await measure(path, "session"), await measure(path, "session")];
+      const r = rounds.reduce((a, b) => (b.p99 < a.p99 ? b : a));
+      if (process.env.LATENCY_REPORT) console.log(`${name}: p50 ${r.p50.toFixed(3)} ms, p99 ${r.p99.toFixed(3)} ms`);
+      expect(issuer.queued()).toBe(0);
+      expect(r.p99).toBeLessThan(BUDGET_P99_MS);
+    }),
+  );
+
+  it.each([
+    ["credits + receipt: intensity now", "/england/intensity"],
+    ["credits + receipt: history, 50 h", `/england/history?from=${iso(CUR - 2 * 3_600_000)}&to=${iso(CUR + 48 * 3_600_000)}`],
+  ])(`%s: p99 under ${RECEIPT_BUDGET_P99_MS} ms, receipt signed on every call, written later`, async (name, path) =>
+    withReceipts(async (issuer, inserts) => {
+      const calls = store.calls.length;
+      const rounds = [await measure(path), await measure(path), await measure(path)];
+      const r = rounds.reduce((a, b) => (b.p99 < a.p99 ? b : a));
+      if (process.env.LATENCY_REPORT) console.log(`${name}: p50 ${r.p50.toFixed(3)} ms, p99 ${r.p99.toFixed(3)} ms`);
+      expect(issuer.queued()).toBe(3 * 450); // every paid call got its receipt
+      expect(inserts.mock.calls).toHaveLength(0); // written later in bulk, never on the request path
+      expect(store.calls.length).toBe(calls);
+      expect(r.p99).toBeLessThan(RECEIPT_BUDGET_P99_MS);
+    }),
+  );
 });

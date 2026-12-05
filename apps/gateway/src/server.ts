@@ -46,6 +46,7 @@ import { SessionsProduct } from "./sessions/product";
 import { usdToUsdcAtomic } from "@mx/shared";
 import { PgStore } from "./store/pg";
 import { createReceipts } from "./receipts";
+import { createShutdown } from "./shutdown";
 import type { Store } from "./store/types";
 
 const cfg = loadConfig();
@@ -309,24 +310,28 @@ const server = serve({ fetch: createApp(deps).fetch, port: cfg.PORT }, (info) =>
   log.info({ port: info.port, network: cfg.X402_NETWORK, products: catalog.products.map((p) => p.id), dataSource: cfg.DATA_SOURCE, settlement: cfg.SETTLEMENT_MODE }, "gateway listening"),
 );
 
-async function shutdown(signal: string) {
-  log.info({ signal }, "shutting down");
-  // Requests still in flight may issue receipts: wait for them (bounded) before the last flush.
-  const drained = Promise.race([new Promise<void>((r) => server.close(() => r())), new Promise<void>((r) => setTimeout(r, 10_000))]);
-  productWatch.stop();
-  engine.stop();
-  gridFeed?.stop();
-  await envFollower?.stop();
-  settler.stop();
-  await sessions?.stop(); // report spend and hand leases back before the store closes
-  // Give in-flight settlements a moment; anything unfinished is re-claimed after its lease expires.
-  await new Promise((r) => setTimeout(r, 1_000));
-  await feed.close();
-  await drained;
-  await receipts?.stop(); // write queued receipts before the database goes
-  await store.close();
-  await envStore?.close();
-  process.exit(0);
-}
+// Inside the 30 s Railway gives us before SIGKILL (drainingSeconds, .railway/railway.ts): up to 15 s
+// for requests in flight, then teardown, and a hard exit at 25 s if a step hangs (src/shutdown.ts).
+const shutdown = createShutdown({
+  close: (done) => server.close(() => done()),
+  drainMs: 15_000,
+  deadlineMs: 25_000,
+  log,
+  exit: (code) => process.exit(code),
+  steps: [
+    { name: "product watch", run: () => productWatch.stop() },
+    { name: "engine", run: () => engine.stop() },
+    { name: "grid feed", run: () => gridFeed?.stop() },
+    { name: "env follower", run: () => envFollower?.stop() },
+    { name: "settler", run: () => settler.stop() },
+    { name: "sessions", run: () => sessions?.stop() }, // report spend and hand leases back before the store closes
+    // Give in-flight settlements a moment; anything unfinished is re-claimed after its lease expires.
+    { name: "settlement grace", run: () => new Promise((r) => setTimeout(r, 1_000)) },
+    { name: "feed", run: () => feed.close() },
+    { name: "receipts", run: () => receipts?.stop() }, // write queued receipts before the database goes
+    { name: "store", run: () => store.close() },
+    { name: "env store", run: () => envStore?.close() },
+  ],
+});
 process.on("SIGTERM", () => void shutdown("SIGTERM"));
 process.on("SIGINT", () => void shutdown("SIGINT"));

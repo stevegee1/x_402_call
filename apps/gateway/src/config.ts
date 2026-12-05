@@ -143,6 +143,12 @@ const schema = z
     RECEIPT_SIGNER_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^0x[0-9a-fA-F]{64}$/, "must be a 0x-prefixed 32-byte private key").optional()),
     /** ReceiptAnchor contract (contracts/src/ReceiptAnchor.sol) whose publisher is the signer. Unset: receipts are signed and stored, not anchored. */
     RECEIPT_ANCHOR_ADDRESS: z.preprocess((v) => (v === "" ? undefined : v), address.optional()),
+    /**
+     * Receipts for every read paid from an x402 session. Off by default: session reads are the
+     * memory-speed path, and a signature costs about 1 ms of CPU per read. The session purchase
+     * itself always gets a receipt (it is an x402 payment).
+     */
+    RECEIPT_SESSION_READS: bool.default("false"),
     RECEIPT_ANCHOR_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
     /** Receipts per anchored batch (one transaction each); a backlog drains several batches per tick. */
     RECEIPT_BATCH_MAX: z.coerce.number().int().min(1).max(50_000).default(10_000),

@@ -1,9 +1,9 @@
-import { keccak256, toHex, type Address, type Hex } from "viem";
+import { HttpRequestError, keccak256, toHex, TransactionNotFoundError, TransactionReceiptNotFoundError, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createLogger } from "../../src/logger";
 import { Metrics } from "../../src/metrics";
-import { ReceiptAnchorer, type AnchorChain } from "../../src/receipts/anchor";
+import { ReceiptAnchorer, replacementFees, txStateOf, type AnchorChain, type TxState } from "../../src/receipts/anchor";
 import { ReceiptIssuer, type Charge } from "../../src/receipts/issuer";
 import { recoverReceiptSigner, fromJson } from "../../src/receipts/receipt";
 import { MemoryReceiptStore, type BatchRow } from "../../src/receipts/store";
@@ -14,27 +14,62 @@ const CONTRACT = "0x00000000000000000000000000000000000000a1" as Address;
 const charge: Charge = { rail: "credits", payer: "acct_1", paymentRef: "req", amount: 42_000n, unit: "GBP_MICROS", paymentStatus: "paid" };
 const body = new TextEncoder().encode("{}").buffer as ArrayBuffer;
 
-/** ReceiptAnchor, in memory: anchoredAt per root, block time, and switchable failure modes. */
+/**
+ * ReceiptAnchor and a mempool, in memory. Each send is a transaction with a state; `mode` decides
+ * what the next send does. "land": mines (reverting if the root is already anchored). "timeout": mines,
+ * but wait() never hears. "drop": vanishes. "revert": mines and reverts. "stuck": sits in the mempool
+ * until mine() (or a replacement) takes it.
+ */
 class FakeChain implements AnchorChain {
   chain = "eip155:84532";
   contract = CONTRACT;
   roots = new Map<Hex, bigint>();
   sent: Hex[] = [];
+  replaced: Hex[] = [];
+  txs = new Map<Hex, { root: Hex; state: TxState }>();
   now = 1_800_000_000n;
-  /** "land": the tx mines; "timeout": it mines but we never hear; "drop": never mines; "revert": mines and reverts. */
-  mode: "land" | "timeout" | "drop" | "revert" = "land";
+  mode: "land" | "timeout" | "drop" | "revert" | "stuck" = "land";
   async anchoredAt(root: Hex) {
     return this.roots.get(root) ?? 0n;
   }
-  async submit(b: Pick<BatchRow, "root">) {
-    this.sent.push(b.root);
-    if (this.mode === "land" || this.mode === "timeout") {
-      if (!this.roots.has(b.root)) this.roots.set(b.root, this.now);
-    }
-    return keccak256(toHex(`tx${this.sent.length}`));
+  private send(root: Hex): Hex {
+    const hash = keccak256(toHex(`tx${this.txs.size + 1}`));
+    this.sent.push(hash);
+    const state: TxState = this.mode === "drop" ? "unknown" : this.mode === "stuck" ? "pending" : this.mode === "revert" ? "reverted" : "succeeded";
+    this.txs.set(hash, { root, state });
+    if (state === "succeeded") this.land(hash);
+    return hash;
   }
-  async wait(): Promise<"success" | "reverted" | "timeout"> {
-    return this.mode === "land" ? "success" : this.mode === "revert" ? "reverted" : "timeout";
+  /** A mined anchor(): first one for a root anchors it, a duplicate reverts (AlreadyAnchored). */
+  private land(hash: Hex) {
+    const tx = this.txs.get(hash)!;
+    if (this.roots.has(tx.root)) tx.state = "reverted";
+    else {
+      this.roots.set(tx.root, this.now);
+      tx.state = "succeeded";
+    }
+  }
+  /** A pending transaction gets mined. */
+  mine(hash: Hex) {
+    this.land(hash);
+  }
+  async submit(b: Pick<BatchRow, "root">) {
+    return this.send(b.root);
+  }
+  async replace(hash: Hex, b: Pick<BatchRow, "root">) {
+    const old = this.txs.get(hash)!;
+    expect(old.state, "only a pending send is replaced").toBe("pending");
+    old.state = "unknown"; // the same nonce now belongs to the replacement
+    this.replaced.push(hash);
+    return this.send(b.root);
+  }
+  async wait(hash: Hex): Promise<"success" | "reverted" | "timeout"> {
+    const s = this.txs.get(hash)!.state;
+    if (this.mode === "timeout" || s === "pending" || s === "unknown") return "timeout";
+    return s === "succeeded" ? "success" : "reverted";
+  }
+  async txState(hash: Hex): Promise<TxState> {
+    return this.txs.get(hash)?.state ?? "unknown";
   }
 }
 
@@ -80,7 +115,7 @@ describe("receipt issuer", () => {
     expect(store.rows.size).toBe(1);
   });
 
-  it("an outage past maxQueued drops the oldest only, even while a write is in flight", async () => {
+  it("an outage past maxQueued drops the oldest rows not being written; each receipt is written or counted dropped, never both", async () => {
     let release!: () => void;
     const insert = store.insert.bind(store);
     const batches: string[][] = [];
@@ -93,15 +128,34 @@ describe("receipt issuer", () => {
     issuer = new ReceiptIssuer(store, privateKeyToAccount(RECEIPT_TEST_KEY), { chainId: 84532, sellerAgentId: 0n, flushMs: 1_000, flushAt: 1_000, maxQueued: 3 }, log, metrics);
     for (let i = 0; i < 2; i++) ids.push((await issuer.issue("/v1/x", body, charge)).message.id);
     const writing = issuer.flush(); // holds ids[0..1]
-    for (let i = 0; i < 3; i++) ids.push((await issuer.issue("/v1/x", body, charge)).message.id); // overflow drops ids[0], ids[1]
+    for (let i = 0; i < 3; i++) ids.push((await issuer.issue("/v1/x", body, charge)).message.id); // 5 queued, cap 3
+    // ids[0..1] are mid-write, so the two oldest rows NOT in flight go: ids[2], ids[3].
+    expect(metrics.get("receipts_dropped_total")).toBe(2);
     release();
     await writing;
-    // The in-flight write landed, then the same flush wrote the three newer rows: none was lost to the
-    // overflow trim, and nothing was written twice. (Positional removal would have dropped ids[2..3].)
-    expect(batches).toEqual([ids.slice(0, 2), ids.slice(2)]);
+    // The in-flight write landed, then the same flush wrote what was left. Nothing written twice,
+    // and nothing both written and counted as dropped (the old over-count).
+    expect(batches).toEqual([ids.slice(0, 2), [ids[4]]]);
     expect(issuer.queued()).toBe(0);
-    expect(store.rows.size).toBe(5);
-    expect(metrics.get("receipts_dropped_total")).toBe(2);
+    expect([...store.rows.keys()].sort()).toEqual([ids[0], ids[1], ids[4]].sort());
+    expect(store.rows.size + metrics.get("receipts_dropped_total")!).toBe(ids.length);
+  });
+});
+
+describe("receipt issuer, write failures", () => {
+  it("after a failed write its rows are droppable again: the overflow guard is not stuck protecting them", async () => {
+    const store = new MemoryReceiptStore();
+    const metrics = new Metrics();
+    store.insert = async () => Promise.reject(new Error("db down"));
+    const issuer = new ReceiptIssuer(store, privateKeyToAccount(RECEIPT_TEST_KEY), { chainId: 84532, sellerAgentId: 0n, flushMs: 1_000, flushAt: 1_000, maxQueued: 2 }, log, metrics);
+    const a = await issuer.issue("/v1/x", body, charge);
+    await issuer.issue("/v1/x", body, charge);
+    await issuer.flush(); // fails, both kept
+    expect(issuer.queued()).toBe(2);
+    await issuer.issue("/v1/x", body, charge); // over the cap: the oldest goes
+    expect(issuer.queued()).toBe(2);
+    expect(await issuer.get(a.message.id)).toBeNull();
+    expect(metrics.get("receipts_dropped_total")).toBe(1);
   });
 });
 
@@ -110,7 +164,8 @@ describe("receipt anchoring", () => {
   let chain: FakeChain;
   let metrics: Metrics;
   let issuer: ReceiptIssuer;
-  const anchorer = (batchMax = 100, batchesPerTick = 10) => new ReceiptAnchorer(store, chain, { intervalMs: 3_600_000, batchMax, batchesPerTick }, log, metrics, () => issuer.flush());
+  const anchorer = (batchMax = 100, batchesPerTick = 10) => (one ??= new ReceiptAnchorer(store, chain, { intervalMs: 3_600_000, batchMax, batchesPerTick, replaceAfterTicks: 2 }, log, metrics, () => issuer.flush()));
+  let one: ReceiptAnchorer | undefined;
   const issueN = async (n: number) => {
     const out = [];
     for (let i = 0; i < n; i++) out.push(await issuer.issue(`/v1/x?i=${i}`, body, charge, 1_800_000_000_000 + i * 1000));
@@ -119,6 +174,7 @@ describe("receipt anchoring", () => {
 
   beforeEach(() => {
     store = new MemoryReceiptStore();
+    one = undefined; // one anchorer per test: it remembers what it sent, like the real process
     chain = new FakeChain();
     metrics = new Metrics();
     issuer = new ReceiptIssuer(store, privateKeyToAccount(RECEIPT_TEST_KEY), { chainId: 84532, sellerAgentId: 0n, flushMs: 1_000, flushAt: 1_000, maxQueued: 100_000 }, log, metrics);
@@ -177,6 +233,58 @@ describe("receipt anchoring", () => {
     ]);
   });
 
+  it("a send still in the mempool is waited for, not sent again behind it; when it lands, it is the one linked", async () => {
+    await issueN(2);
+    chain.mode = "stuck";
+    await anchorer().tick();
+    const tx = store.batches[0]!.txHash!;
+    await anchorer().tick();
+    expect(chain.sent).toEqual([tx]); // no second send queued behind the first
+    expect(metrics.get("receipt_anchor_batches_total", { result: "still_pending" })).toBe(1);
+    chain.mine(tx);
+    await anchorer().tick();
+    expect(chain.sent).toEqual([tx]);
+    expect(store.batches[0]).toMatchObject({ status: "anchored", txHash: tx });
+  });
+
+  it("a send stuck past replaceAfterTicks is replaced on its nonce with higher fees, and the replacement is linked", async () => {
+    await issueN(2);
+    chain.mode = "stuck";
+    await anchorer().tick(); // tx1 sent, stuck
+    await anchorer().tick(); // waited once
+    chain.mode = "land";
+    await anchorer().tick(); // second stuck tick: replaced
+    const [tx1, tx2] = chain.sent;
+    expect(chain.replaced).toEqual([tx1]);
+    expect(store.batches[0]).toMatchObject({ status: "anchored", txHash: tx2 });
+    expect(metrics.get("receipt_anchor_batches_total", { result: "replaced" })).toBe(1);
+    expect(metrics.get("receipts_anchored_total")).toBe(2);
+  });
+
+  it("a replacement that sticks too is waited for afresh, then linked once it lands", async () => {
+    await issueN(1);
+    chain.mode = "stuck";
+    for (let i = 0; i < 3; i++) await anchorer().tick(); // send, wait, replace
+    expect(chain.sent).toHaveLength(2);
+    await anchorer().tick(); // the replacement gets its own grace, not an instant second replace
+    expect(chain.sent).toHaveLength(2);
+    chain.mine(chain.sent[1]!);
+    await anchorer().tick();
+    expect(store.batches[0]).toMatchObject({ status: "anchored", txHash: chain.sent[1] });
+  });
+
+  it("an RPC error while checking a sent transaction never triggers a resend", async () => {
+    await issueN(1);
+    chain.mode = "stuck";
+    await anchorer().tick();
+    chain.txState = async () => Promise.reject(new HttpRequestError({ url: "https://rpc.example", status: 429 }));
+    chain.mode = "land";
+    await anchorer().tick();
+    expect(chain.sent).toHaveLength(1);
+    expect(store.batches[0]!.status).toBe("pending");
+    expect(metrics.get("receipt_anchor_ticks_total", { result: "error" })).toBe(1);
+  });
+
   it("a revert with the root not on chain (publisher key wrong, no gas) leaves it pending and counted", async () => {
     await issueN(1);
     chain.mode = "revert";
@@ -199,6 +307,16 @@ describe("receipt anchoring", () => {
       chain.roots.set(root, at);
       return submit(b);
     };
+    await anchorer().tick();
+    // Anchored, and linked to the send that landed (tx1), not the duplicate that reverted (tx2).
+    expect(store.batches[0]).toMatchObject({ status: "anchored", txHash: chain.sent[0] });
+  });
+
+  it("anchoring is recorded even if the RPC fails while picking which transaction to link", async () => {
+    await issueN(1);
+    chain.mode = "timeout";
+    await anchorer().tick();
+    chain.txState = async () => Promise.reject(new Error("rpc down"));
     await anchorer().tick();
     expect(store.batches[0]!.status).toBe("anchored");
   });
@@ -230,5 +348,44 @@ describe("receipt anchoring", () => {
     await expect(anchorer().tick()).resolves.toBeUndefined();
     expect(metrics.get("receipt_anchor_ticks_total", { result: "error" })).toBe(1);
     expect(store.batches[0]!.status).toBe("pending");
+  });
+});
+
+describe("viem transaction state", () => {
+  const hash = keccak256(toHex("h"));
+  const client = (receipt: () => Promise<unknown>, tx: () => Promise<unknown>) => ({ getTransactionReceipt: receipt, getTransaction: tx }) as unknown as Parameters<typeof txStateOf>[0];
+  const notMined = () => Promise.reject(new TransactionReceiptNotFoundError({ hash }));
+  const rpc429 = () => Promise.reject(new HttpRequestError({ url: "https://rpc.example", status: 429 }));
+  const never = () => Promise.reject(new Error("not called"));
+
+  it("mined: succeeded or reverted from the receipt", async () => {
+    expect(await txStateOf(client(async () => ({ status: "success" }), never), hash)).toBe("succeeded");
+    expect(await txStateOf(client(async () => ({ status: "reverted" }), never), hash)).toBe("reverted");
+  });
+  it("in the mempool: no receipt, transaction known with no block", async () => {
+    expect(await txStateOf(client(notMined, async () => ({ blockNumber: null })), hash)).toBe("pending");
+  });
+  it("gone: no receipt and the node does not know it", async () => {
+    expect(await txStateOf(client(notMined, () => Promise.reject(new TransactionNotFoundError({ hash }))), hash)).toBe("unknown");
+  });
+  it("mined between the two calls is not called pending (the next tick reads its receipt)", async () => {
+    expect(await txStateOf(client(notMined, async () => ({ blockNumber: 5n })), hash)).toBe("unknown");
+  });
+  it("an RPC failure on either call is thrown, never read as dropped", async () => {
+    await expect(txStateOf(client(rpc429, never), hash)).rejects.toBeInstanceOf(HttpRequestError);
+    await expect(txStateOf(client(notMined, rpc429), hash)).rejects.toBeInstanceOf(HttpRequestError);
+  });
+});
+
+describe("replacement fees", () => {
+  const market = { maxFeePerGas: 1_000n, maxPriorityFeePerGas: 100n };
+  it("at least 30% over the stuck send (nodes refuse under 10%)", () => {
+    expect(replacementFees({ maxFeePerGas: 10_000n, maxPriorityFeePerGas: 1_000n }, market)).toEqual({ maxFeePerGas: 13_001n, maxPriorityFeePerGas: 1_301n });
+  });
+  it("at least the market, when fees rose past the bump", () => {
+    expect(replacementFees({ maxFeePerGas: 100n, maxPriorityFeePerGas: 10n }, market)).toEqual({ maxFeePerGas: 1_000n, maxPriorityFeePerGas: 100n });
+  });
+  it("a legacy send is bumped from its gas price; the cap never sits under the tip", () => {
+    expect(replacementFees({ gasPrice: 2_000n }, market)).toEqual({ maxFeePerGas: 2_601n, maxPriorityFeePerGas: 2_601n });
   });
 });

@@ -42,7 +42,7 @@ async function setup(mode: "sync" | "async") {
   // The helper wires the memory store to this env's payments; reach it for batching checks.
   store = (env.deps.receipts!.issuer as unknown as { store: MemoryReceiptStore }).store;
   const roots = new Map<Hex, bigint>();
-  const chain: AnchorChain = { chain: "eip155:84532", contract: CONTRACT, anchoredAt: async (r) => roots.get(r) ?? 0n, submit: async (b) => (roots.set(b.root, 1_800_000_000n), keccak256(toHex(b.root))), wait: async () => "success" };
+  const chain: AnchorChain = { chain: "eip155:84532", contract: CONTRACT, anchoredAt: async (r) => roots.get(r) ?? 0n, submit: async (b) => (roots.set(b.root, 1_800_000_000n), keccak256(toHex(b.root))), wait: async () => "success", txState: async () => "succeeded", replace: async () => Promise.reject(new Error("no stuck sends here")) };
   const issuer = env.deps.receipts!.issuer;
   const anchor = () => new ReceiptAnchorer(store, chain, { intervalMs: 3_600_000, batchMax: 100, batchesPerTick: 5 }, createLogger("silent"), env.deps.metrics, () => issuer.flush()).tick();
   return { env, acme, store, anchor };

@@ -1,7 +1,8 @@
 name: ci
 on:
   push:
-    branches: [main]
+    # Staging is what Railway deploys: every push to it runs the same checks as main.
+    branches: [main, feat/staging-railway]
   pull_request:
 
 jobs:

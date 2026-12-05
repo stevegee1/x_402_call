@@ -114,6 +114,7 @@ async function attachReceipt(c: Context<AppEnv>, d: AppDeps) {
   const charge = c.get("charge");
   // Every rail sets `charge` only where its charge stands and the data is in this response.
   if (!r || !charge || c.res.status >= 400) return;
+  if (charge.rail === "session" && !d.cfg.RECEIPT_SESSION_READS) return; // see config: memory-speed path
   try {
     const body = await c.res.clone().arrayBuffer();
     const url = new URL(c.req.url);

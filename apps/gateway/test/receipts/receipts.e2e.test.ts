@@ -73,7 +73,20 @@ describe("purchase receipts on every rail", () => {
     expect(r).toMatchObject({ rail: "x402", payer: row.payer, paymentRef: id, amount: 50_000n, unit: "USDC_ATOMIC" });
   });
 
-  it("session: every read gets its own receipt, tied to the session", async () => {
+  it("session reads carry no receipt by default (the hot path stays at memory speed); the purchase does", async () => {
+    const bought = await buyer(env).fetch(`${BASE_URL}/v1/sessions/usd1`);
+    expect(decodeReceiptHeader(bought.headers.get(RECEIPT_HEADER)!).receipt).toMatchObject({ rail: "x402", resource: "/v1/sessions/usd1", amount: 1_000_000n });
+    const s = await bought.json();
+    const res = await env.fetch(READING, { headers: { authorization: `Session ${s.session_token}` } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get(RECEIPT_HEADER)).toBeNull();
+    expect(res.headers.get(RECEIPT_ID_HEADER)).toBeNull();
+    await env.deps.receipts!.issuer.flush();
+    expect([...store.rows.values()].filter((r) => r.message.rail === "session")).toHaveLength(0);
+  });
+
+  it("RECEIPT_SESSION_READS=true: every session read gets its own receipt, tied to the session", async () => {
+    env = await createTestEnv({ RECEIPT_SESSION_READS: "true" }, { products: [acme], sessions: true, receipts: { store, anchorContract: CONTRACT } });
     const s = await (await buyer(env).fetch(`${BASE_URL}/v1/sessions/usd1`)).json();
     const a = await receiptOf(await env.fetch(READING, { headers: { authorization: `Session ${s.session_token}` } }));
     const b = await receiptOf(await env.fetch(READING, { headers: { authorization: `Session ${s.session_token}` } }));
@@ -134,6 +147,7 @@ describe("purchase receipts on every rail", () => {
       anchoredAt: async (r) => roots.get(r) ?? 0n,
       submit: async (b) => (roots.set(b.root, 1_800_000_000n), keccak256(toHex("tx"))),
       wait: async () => "success",
+      txState: async () => "succeeded", replace: async () => Promise.reject(new Error("no stuck sends here")),
     };
     const issuer = env.deps.receipts!.issuer;
     await new ReceiptAnchorer(store, chain, { intervalMs: 3_600_000, batchMax: 100, batchesPerTick: 1 }, createLogger("silent"), env.deps.metrics, () => issuer.flush()).tick();

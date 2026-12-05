@@ -39,6 +39,8 @@ export class ReceiptIssuer {
   private queue: StoredReceipt[] = [];
   private timer?: NodeJS.Timeout;
   private flushing: Promise<void> | null = null;
+  /** Ids in the write in flight: they are not dropped by the overflow guard (they are being written). */
+  private writing = new Set<string>();
 
   constructor(
     private readonly store: ReceiptStore,
@@ -64,9 +66,22 @@ export class ReceiptIssuer {
     const signed = await signReceipt(this.account, message, this.opts.chainId);
     this.queue.push({ id: message.id, digest: signed.digest, message: toJson(message), signature: signed.signature, signer: signed.signer, issuedAt: new Date(Number(message.issuedAt) * 1000), awaitingPayment: charge.paymentStatus === "pending" ? charge.paymentRef : null });
     if (this.queue.length > this.opts.maxQueued) {
-      const dropped = this.queue.splice(0, this.queue.length - this.opts.maxQueued);
-      this.metrics.inc("receipts_dropped_total", {}, dropped.length);
-      this.log.error({ dropped: dropped.length }, "receipt queue full (store unreachable?): oldest receipts will not be anchored");
+      // Oldest first, skipping rows the write in flight is already sending.
+      let excess = this.queue.length - this.opts.maxQueued;
+      const dropped: StoredReceipt[] = [];
+      this.queue = this.queue.filter((r) => {
+        if (excess > 0 && !this.writing.has(r.id)) {
+          excess--;
+          dropped.push(r);
+          return false;
+        }
+        return true;
+      });
+      // When the oldest rows are mid-write, newer ones go instead (the row just issued always can).
+      if (dropped.length) {
+        this.metrics.inc("receipts_dropped_total", {}, dropped.length);
+        this.log.error({ dropped: dropped.length }, "receipt queue full (store unreachable?): oldest receipts will not be anchored");
+      }
     }
     this.metrics.inc("receipts_issued_total", { rail: charge.rail });
     if (this.queue.length >= this.opts.flushAt) void this.flush();
@@ -92,9 +107,11 @@ export class ReceiptIssuer {
       try {
         while (this.queue.length) {
           const rows = this.queue.slice(0, 1000);
+          for (const r of rows) this.writing.add(r.id);
           try {
             await this.store.insert(rows);
           } catch (e) {
+            this.writing.clear();
             this.metrics.inc("receipts_write_errors_total");
             this.log.warn({ err: e, queued: this.queue.length }, "receipt write failed; retrying next flush");
             return;
@@ -102,6 +119,7 @@ export class ReceiptIssuer {
           // By id, not position: the overflow guard in issue() may have trimmed the front meanwhile.
           const written = new Set(rows.map((r) => r.id));
           this.queue = this.queue.filter((r) => !written.has(r.id));
+          this.writing.clear();
         }
       } finally {
         this.flushing = null;
