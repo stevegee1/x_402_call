@@ -97,7 +97,7 @@ th,td{padding:12px 16px 12px 0;border-top:1px solid var(--outline-v);vertical-al
 td.num,th.num{white-space:nowrap;font-variant-numeric:tabular-nums}td code{white-space:nowrap}
 .scroll{overflow-x:auto}
 footer{border-top:1px solid var(--outline-v);padding:40px 0 56px;font-size:14px;color:var(--on-surface-v)}
-footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}footer a{color:var(--on-surface-v)}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-bottom:12px}footer a{color:var(--on-surface-v)}footer .legal{margin-top:12px}
 .nav-mob{display:none}
 .nav-mob summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:999px;color:var(--on-surface)}
 .nav-mob summary::-webkit-details-marker{display:none}
@@ -132,6 +132,21 @@ export function mobileNav(links: string, extra = ""): string {
 export const BRAND_MARK = `<svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0b57d0"/><path d="M9 10l14 12M23 10L9 22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#c2e7ff"/></svg>`;
 
 export const FAVICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#0b57d0"/><path d="M9 10l14 12M23 10L9 22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="2.6" fill="#c2e7ff"/></svg>')}`;
+
+/**
+ * The legal entity behind the site. UK trading disclosures (Companies Act 2006 s82 and the 2015
+ * Trading Disclosures Regulations) require the registered name, place of registration, registered
+ * office and company number on the website. Every page footer renders COMPANY_LINE.
+ */
+export const COMPANY = {
+  name: "AIRivets Limited",
+  registeredIn: "England and Wales",
+  /** Companies House number. Set it once known: the footer adds it automatically. */
+  number: null as string | null,
+  office: "20 Wenlock Road, London N1 7GU",
+} as const;
+
+export const COMPANY_LINE = `${COMPANY.name}. Registered in ${COMPANY.registeredIn}${COMPANY.number ? `, company number ${COMPANY.number}` : ""}. Registered office: ${COMPANY.office}.`;
 
 export const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 

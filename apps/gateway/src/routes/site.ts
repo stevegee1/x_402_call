@@ -6,7 +6,7 @@ import type { AppDeps } from "../context";
 import type { PricedResource, Product } from "../platform/product";
 import { agentsScene, maritimeScene, paymentScene, SCENES_CSS, tradingScene } from "./site-scenes";
 import { offeredSubject } from "./catalog-model";
-import { BRAND_MARK, coverageChip, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
+import { BRAND_MARK, COMPANY_LINE, coverageChip, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
 
 /**
  * The public site, served at `/` to browsers (agents keep getting JSON there). Rendered from the
@@ -555,6 +555,7 @@ ${mainnet ? "" : `<div class="banner" role="note">Test environment. Payments use
 <footer><div class="wrap">
   <nav aria-label="Footer"><a href="/catalog">Catalog</a><a href="/docs">API reference</a><a href="/openapi.json?format=json">openapi.json</a><a href="/status">Service status</a></nav>
   <div>Payments on ${esc(network)}.${grid || trading || sites ? " Grid data supported by National Energy SO Open Data; not provided or endorsed by NESO." : ""}${trading || sites ? ` Contains BMRS data © Elexon Limited copyright and database right ${new Date().getUTCFullYear()}.` : ""}${sites ? " Contains Environment Agency information © Environment Agency and/or database right; flood data is not for safety-critical use. Contains public sector information licensed under the Open Government Licence v3.0." : ""}</div>
+  <div class="legal">${esc(COMPANY_LINE)}</div>
 </div></footer>
 <script>${JS}</script>
 </body>

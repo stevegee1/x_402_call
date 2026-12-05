@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { CREDIT_PACKS } from "@mx/shared";
 import type { ApiKeyInfo, CreditAccount, CustomerUser, UsageRow } from "../store/types";
 import type { ProductView } from "./catalog-model";
-import { BRAND_MARK, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
+import { BRAND_MARK, COMPANY_LINE, esc, FAVICON, mobileNav, THEME_CSS } from "./site-theme";
 
 /**
  * Server-rendered customer pages: sign up, sign in, account. Auth pages (/signup, /signin) are
@@ -481,7 +481,7 @@ ${opts.testnet ? `<div class="banner" role="note">Test environment. Payments use
   ${mobileNav(links, opts.signedIn ? '<a href="/account">Account</a>' : '<a href="/signin">Sign in</a>')}
 </div></header>
 <main id="main"><div class="wrap">${body}</div></main>
-<footer><div class="wrap"><nav aria-label="Footer"><a href="/">Home</a><a href="/openapi.json">API spec</a><a href="/status">Service status</a></nav></div></footer>
+<footer><div class="wrap"><nav aria-label="Footer"><a href="/">Home</a><a href="/openapi.json">API spec</a><a href="/status">Service status</a></nav><div class="legal">${esc(COMPANY_LINE)}</div></div></footer>
 ${opts.script ? `<script>${opts.script}</script>\n` : ""}</body>
 </html>`;
 }

@@ -3,7 +3,7 @@ import { zeroAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { TierResolver } from "../../src/identity/tiers";
 import { BUYERS, wantsHtml } from "../../src/routes/site";
-import { esc } from "../../src/routes/site-theme";
+import { COMPANY_LINE, esc } from "../../src/routes/site-theme";
 import { BASE_URL, createTestEnv } from "../helpers";
 import { AcmeProduct } from "./fake-product";
 
@@ -14,6 +14,20 @@ const page = async (overrides = {}, products = [new AcmeProduct()]) => {
   return { env, res, html: await res.text() };
 };
 const sha = (s: string) => `sha256-${createHash("sha256").update(s).digest("base64")}`;
+
+describe("company disclosure (UK trading disclosures)", () => {
+  it("names the company, where it is registered and its registered office", () => {
+    expect(COMPANY_LINE).toBe("AIRivets Limited. Registered in England and Wales. Registered office: 20 Wenlock Road, London N1 7GU.");
+  });
+
+  it.each(["/", "/docs", "/signup"])("%s carries it in the footer", async (path) => {
+    const env = await createTestEnv({}, { products: [new AcmeProduct()] });
+    const res = await env.fetch(`${BASE_URL}${path}`, { headers: { accept: BROWSER } });
+    expect(res.status).toBe(200);
+    const footer = (await res.text()).match(/<footer>[\s\S]*<\/footer>/)?.[0] ?? "";
+    expect(footer).toContain(`<div class="legal">${esc(COMPANY_LINE)}</div>`);
+  });
+});
 
 describe("public site", () => {
   it.each([
